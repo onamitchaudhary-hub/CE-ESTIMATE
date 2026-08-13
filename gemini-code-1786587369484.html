@@ -1,0 +1,2587 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>पूर्ण प्राक्कलन ऐप (Item 1 to 26 Auto Calculation Integrated)</title>
+    <style>
+        /* A4 PORTRAIT PAGE WITH EXACT 20MM TOP MARGIN */
+        @page {
+            size: A4 portrait;
+            margin: 20mm 10mm 10mm 10mm;
+        }
+
+        /* LANDSCAPE PAGE FOR CONSUMPTION SHEET WITH 20MM TOP MARGIN */
+        @page sheet-landscape {
+            size: A4 landscape;
+            margin: 20mm 10mm 10mm 10mm;
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Noto Sans Devanagari', Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f0f2f5;
+            color: #000;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        .no-print {
+            background-color: #1f4e79;
+            color: white;
+            padding: 12px 20px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .btn {
+            background-color: #27ae60;
+            color: white;
+            border: none;
+            padding: 9px 20px;
+            font-size: 15px;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-left: 8px;
+        }
+
+        .btn-excel {
+            background-color: #0d9488;
+            color: white;
+            border: none;
+            padding: 9px 20px;
+            font-size: 15px;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-left: 8px;
+        }
+
+        .btn-add {
+            background-color: #2563eb;
+            color: white;
+            padding: 6px 14px;
+            font-size: 13px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-top: 8px;
+            font-weight: bold;
+        }
+
+        .btn-del {
+            background-color: #ef4444;
+            color: white;
+            padding: 3px 6px;
+            font-size: 11px;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+
+        .btn-tab {
+            background-color: #334155;
+            color: white;
+            border: none;
+            padding: 8px 14px;
+            font-size: 13px;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 3px;
+        }
+        .btn-tab.active { background-color: #2563eb; }
+
+        .btn-master {
+            background-color: #8b5cf6;
+            color: white;
+            border: none;
+            padding: 8px 14px;
+            font-size: 13px;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 3px;
+        }
+        .btn-master.active { background-color: #6d28d9; }
+
+        .container { max-width: 980px; margin: 20px auto; }
+
+        .page-card {
+            background: white;
+            padding: 10mm 12mm;
+            margin-bottom: 25px;
+            border-radius: 4px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            position: relative;
+            border: 1px solid #cbd5e1;
+            page-break-inside: avoid;
+        }
+
+        .landscape-card { page: sheet-landscape; }
+
+        .sheet-badge {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            background: #1f4e79;
+            color: white;
+            padding: 3px 10px;
+            font-size: 11px;
+            font-weight: bold;
+            border-radius: 12px;
+        }
+
+        .sheet-print-wrapper {
+            border: 1.5px solid #000;
+            padding: 6mm 8mm;
+            width: 100%;
+            height: 100%;
+            box-sizing: border-box;
+            background: #fff;
+            page-break-inside: avoid;
+        }
+
+        .report-table {
+            width: 100%;
+            max-width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 10px;
+            font-size: 8.5pt;
+            table-layout: fixed;
+        }
+
+        .report-table th, .report-table td {
+            border: 1px solid #000;
+            padding: 3.5px 4px;
+            vertical-align: middle;
+            word-wrap: break-word;
+        }
+
+        .report-table th {
+            font-weight: bold;
+            background-color: #f8fafc;
+            text-align: center;
+        }
+
+        .text-center { text-align: center; }
+        .text-right { text-align: right; }
+        .bold { font-weight: bold; }
+
+        .doc-header-center {
+            text-align: center;
+            font-weight: bold;
+            font-size: 11.5pt;
+            margin-bottom: 8px;
+            line-height: 1.35;
+        }
+
+        .val-field { font-weight: bold; color: #000; }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px 20px;
+        }
+
+        .form-group { display: flex; flex-direction: column; }
+        .form-group.full-width { grid-column: span 2; }
+        .form-group label { font-weight: bold; margin-bottom: 4px; color: #334155; font-size: 12px; }
+        .form-group input, .form-group select { padding: 8px 10px; border: 1.5px solid #cbd5e1; border-radius: 5px; font-size: 13px; outline: none; }
+
+        /* Pop-up Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+        .modal-box {
+            background: white;
+            width: 90%;
+            max-width: 580px;
+            max-height: 85vh;
+            overflow-y: auto;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+        .modal-header { font-weight: bold; font-size: 16px; color: #1f4e79; margin-bottom: 12px; border-bottom: 2px solid #2563eb; padding-bottom: 6px; }
+        .modal-option {
+            background: #f8fafc;
+            border: 1.5px solid #cbd5e1;
+            padding: 10px 14px;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .modal-option:hover {
+            background: #eff6ff;
+            border-color: #2563eb;
+        }
+
+        @media print {
+            .no-print, .modal-overlay { display: none !important; }
+            body { background: white !important; margin: 0 !important; padding: 0 !important; }
+            .container { max-width: 100% !important; margin: 0 !important; width: 100% !important; padding: 0 !important; }
+            .page-card {
+                box-shadow: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                border: none !important;
+                display: block !important;
+                page-break-before: always !important;
+                page-break-inside: avoid !important;
+            }
+            .page-card:first-child { page-break-before: avoid !important; }
+            .sheet-badge { display: none !important; }
+            #page-master, #page-form { display: none !important; }
+            .sheet-print-wrapper {
+                border: 1.5px solid #000 !important;
+                padding: 6mm 8mm !important;
+                box-sizing: border-box !important;
+                page-break-inside: avoid !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Control Bar Buttons -->
+    <div class="no-print">
+        <div style="font-size: 18px; font-weight: bold; margin-bottom: 8px;">📊 पूर्ण प्राक्कलन जनरेटर</div>
+        <div>
+            <button class="btn-master" id="tab-master" onclick="showMasterOrForm('master')">⚙️ मास्टर पेज (Master Library)</button>
+            <button class="btn-tab active" id="tab-form" onclick="showMasterOrForm('form')">📝 प्राक्कलन फ़ॉर्म (Data Inputs)</button>
+            <button class="btn-tab" id="tab-all" onclick="showSheet('all')">👁️ सभी 7 शीट देखें</button>
+            <button class="btn-tab" id="tab-front" onclick="showSheet('front')">1. front</button>
+            <button class="btn-tab" id="tab-Rate" onclick="showSheet('Rate')">2. Rate.</button>
+            <button class="btn-tab" id="tab-certified" onclick="showSheet('certified')">3. certified</button>
+            <button class="btn-tab" id="tab-Measurement" onclick="showSheet('Measurement')">4. Measurement</button>
+            <button class="btn-tab" id="tab-CONSUMTION" onclick="showSheet('CONSUMTION')">5. CONSUMTION</button>
+            <button class="btn-tab" id="tab-BOQ" onclick="showSheet('BOQ')">6. BOQ</button>
+            <button class="btn-tab" id="tab-Summary" onclick="showSheet('Summary')">7. Summary</button>
+            <button class="btn" onclick="printA4PDF()">🖨️ प्रिंट करें</button>
+            <button class="btn-excel" onclick="exportToExcel()">📊 Excel डाउनलोड</button>
+        </div>
+    </div>
+
+    <!-- POPUP MODAL FOR ITEM NO 1: CLEARING GRASS AND RUBBISH -->
+    <div class="modal-overlay" id="clearingGrassModal">
+        <div class="modal-box" style="max-width: 620px;">
+            <div class="modal-header">🌿 Clearing Grass and Removal of Rubbish (Clause 201):</div>
+            <p style="font-size:12px; color:#475569; margin-bottom:12px;">Rate: ₹13,000.00 per Hectare. Since measurement is in Sqmt (1 Hectare = 10,000 Sqm), Effective Rate = ₹1.30 per Sqm.</p>
+
+            <div class="form-group" style="margin-bottom:10px;">
+                <label>कुल क्षेत्रफल (Area in Square Meters - Sqm)</label>
+                <input type="number" id="pop_clearing_sqm" step="0.01" value="1000" placeholder="जैसे: 1000">
+            </div>
+
+            <div style="text-align:right;">
+                <button type="button" class="btn-del" style="padding:6px 12px; margin-right:8px;" onclick="closeClearingGrassModal()">रद्द करें</button>
+                <button type="button" class="btn-add" style="padding:6px 16px; background:#27ae60;" onclick="applyClearingGrassCalculation()">माप तालिका में जोड़ें (Add to Estimate)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- POPUP MODAL FOR ITEM NO 3: BRICKWORK SELECTION -->
+    <div class="modal-overlay" id="brickworkModal">
+        <div class="modal-box">
+            <div class="modal-header">🧱 Brick Work श्रेणी / मसाला अनुपात चुनें:</div>
+            <p style="font-size:12px; color:#475569; margin-bottom:12px;">Class 150 sub class A brickwork in cement fine sand mortar</p>
+
+            <div class="modal-option" onclick="applyBrickworkSubCategory('1:4 Mortar Upto Plinth', 445.00, 1.85, 0.27)">
+                <div>
+                    <strong>1:4 Mortar - Upto Plinth & Foundation</strong><br>
+                    <span style="font-size:11px; color:#64748b;">Cement: 1.85 Bags, F/Sand: 0.27 Cum</span>
+                </div>
+                <div style="color:#2563eb; font-weight:bold;">₹445.00 / Cum</div>
+            </div>
+
+            <div class="modal-option" onclick="applyBrickworkSubCategory('1:6 Mortar Upto Plinth', 627.00, 1.25, 0.28)">
+                <div>
+                    <strong>1:6 Mortar - Upto Plinth & Foundation</strong><br>
+                    <span style="font-size:11px; color:#64748b;">Cement: 1.25 Bags, F/Sand: 0.28 Cum</span>
+                </div>
+                <div style="color:#2563eb; font-weight:bold;">₹627.00 / Cum</div>
+            </div>
+
+            <div class="modal-option" onclick="applyBrickworkSubCategory('Super Structure (4 Inch Wall - 1:4)', 754.54, 1.85, 0.27)">
+                <div>
+                    <strong>Super Structure - 4 Inch Wall (1:4 Mortar)</strong><br>
+                    <span style="font-size:11px; color:#64748b;">Cement: 1.85 Bags, F/Sand: 0.27 Cum</span>
+                </div>
+                <div style="color:#2563eb; font-weight:bold;">₹754.54 / Cum</div>
+            </div>
+
+            <div class="modal-option" onclick="applyBrickworkSubCategory('Super Structure (1:6 Mortar)', 936.36, 1.25, 0.28)">
+                <div>
+                    <strong>Super Structure - 1:6 Cement Mortar</strong><br>
+                    <span style="font-size:11px; color:#64748b;">Cement: 1.25 Bags, F/Sand: 0.28 Cum</span>
+                </div>
+                <div style="color:#2563eb; font-weight:bold;">₹936.36 / Cum</div>
+            </div>
+
+            <div style="text-align:right; margin-top:10px;">
+                <button type="button" class="btn-del" style="padding:6px 12px;" onclick="closeBrickworkModal()">रद्द करें (Cancel)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- POPUP MODAL FOR HUME PIPE SELECTION (CLAUSE 202 REMOVAL) -->
+    <div class="modal-overlay" id="humePipeModal">
+        <div class="modal-box">
+            <div class="modal-header">🛠️ Hume Pipe की श्रेणी (Category) चुनें:</div>
+            <p style="font-size:12px; color:#475569; margin-bottom:12px;">Removing all types of Hume pipes and stacking within a lead of 1000 m including earthwork and dismantling of masonry works (Clause 202)</p>
+
+            <div class="modal-option" onclick="applyHumePipeSubCategory('a', 'a) Upto 600 mm dia Hume pipe', 110.00)">
+                <div><strong>a) Upto 600 mm dia Hume pipe</strong></div>
+                <div style="color:#2563eb; font-weight:bold;">₹110.00 / M</div>
+            </div>
+
+            <div class="modal-option" onclick="applyHumePipeSubCategory('b', 'b) Above 600 mm to 900 mm dia Hume pipe', 150.00)">
+                <div><strong>b) Above 600 mm to 900 mm dia Hume pipe</strong></div>
+                <div style="color:#2563eb; font-weight:bold;">₹150.00 / M</div>
+            </div>
+
+            <div class="modal-option" onclick="applyHumePipeSubCategory('c', 'c) Above 900 mm dia Hume pipe', 253.00)">
+                <div><strong>c) Above 900 mm dia Hume pipe</strong></div>
+                <div style="color:#2563eb; font-weight:bold;">₹253.00 / M</div>
+            </div>
+
+            <div style="text-align:right; margin-top:10px;">
+                <button type="button" class="btn-del" style="padding:6px 12px;" onclick="closeHumeModal()">रद्द करें (Cancel)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- POPUP MODAL FOR INTERLOCKING TILES SELECTION -->
+    <div class="modal-overlay" id="interlockingModal">
+        <div class="modal-box">
+            <div class="modal-header">🧱 Interlocking Tiles की श्रेणी (Category) चुनें:</div>
+            <p style="font-size:12px; color:#475569; margin-bottom:12px;">Interlocking concrete pavement block 80mm soling work as per specification</p>
+
+            <div class="modal-option" onclick="applyInterlockingSubCategory('I-SECTION', 'a) I-SECTION INTERLOCKING TILES', 18.00, 35)">
+                <div>
+                    <strong>a) I-SECTION INTERLOCKING TILES</strong><br>
+                    <span style="font-size:11px; color:#64748b;">Consumption: 35 Bricks / Sqm</span>
+                </div>
+                <div style="color:#2563eb; font-weight:bold;">₹18.00 / Brick</div>
+            </div>
+
+            <div class="modal-option" onclick="applyInterlockingSubCategory('ZIG-ZAG', 'b) ZIG-ZAG INTERLOCKING TILES', 23.00, 33)">
+                <div>
+                    <strong>b) ZIG-ZAG INTERLOCKING TILES</strong><br>
+                    <span style="font-size:11px; color:#64748b;">Consumption: 33 Bricks / Sqm</span>
+                </div>
+                <div style="color:#2563eb; font-weight:bold;">₹23.00 / Brick</div>
+            </div>
+
+            <div style="text-align:right; margin-top:10px;">
+                <button type="button" class="btn-del" style="padding:6px 12px;" onclick="closeInterlockingModal()">रद्द करें (Cancel)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- POPUP MODAL FOR CC 1:2:4 SELECTION -->
+    <div class="modal-overlay" id="ccGradingModal">
+        <div class="modal-box">
+            <div class="modal-header">🏗️ Cement Concrete 1:2:4 Grade अनुपात चुनें:</div>
+            <p style="font-size:12px; color:#475569; margin-bottom:12px;">Cement Concrete with approved 2 cm gauge stone grit, coarse sand & cement (Labour Rate: ₹882.00 / Cum)</p>
+
+            <div class="modal-option" onclick="applyCCSubCategory('M15 (1:2:4)', 6.66, 0.45, 0.90)">
+                <div>
+                    <strong>Option A - Grade M15 (1:2:4)</strong><br>
+                    <span style="font-size:11px; color:#64748b;">Cement: 6.66 Bags, C/Sand: 0.45 Cum, S/Grit: 0.90 Cum</span>
+                </div>
+                <div style="color:#2563eb; font-weight:bold;">Select M15</div>
+            </div>
+
+            <div class="modal-option" onclick="applyCCSubCategory('M20 (1:1.5:3)', 8.67, 0.45, 0.90)">
+                <div>
+                    <strong>Option B - Grade M20 (1:1.5:3)</strong><br>
+                    <span style="font-size:11px; color:#64748b;">Cement: 8.67 Bags, C/Sand: 0.45 Cum, S/Grit: 0.90 Cum</span>
+                </div>
+                <div style="color:#2563eb; font-weight:bold;">Select M20</div>
+            </div>
+
+            <div style="text-align:right; margin-top:10px;">
+                <button type="button" class="btn-del" style="padding:6px 12px;" onclick="closeCCModal()">रद्द करें (Cancel)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- POPUP MODAL FOR ITEM NO 10: RCC HUME PIPE NP-3 SELECTION -->
+    <div class="modal-overlay" id="humePipeNP3Modal">
+        <div class="modal-box">
+            <div class="modal-header">💧 Providing & Supplying R.C.C. Hume Pipe (NP-3 Class) Dia चुनें:</div>
+            <p style="font-size:12px; color:#475569; margin-bottom:12px;">Conforming to IS: 458, NP-3 Class Spigot & Socket Joint including loading, unloading, stacking at site complete. (Laying Labour Rate Less 10% CP Applied)</p>
+
+            <div class="modal-option" onclick="applyHumePipeNP3SubCategory(150, '6&quot;', 530.00, 297.00)">
+                <div><strong>150 mm (6") Dia</strong></div><div style="color:#2563eb; font-weight:bold;">₹530.00 / RM</div>
+            </div>
+            <div class="modal-option" onclick="applyHumePipeNP3SubCategory(200, '8&quot;', 700.00, 297.00)">
+                <div><strong>200 mm (8") Dia</strong></div><div style="color:#2563eb; font-weight:bold;">₹700.00 / RM</div>
+            </div>
+            <div class="modal-option" onclick="applyHumePipeNP3SubCategory(250, '10&quot;', 900.00, 297.00)">
+                <div><strong>250 mm (10") Dia</strong></div><div style="color:#2563eb; font-weight:bold;">₹900.00 / RM</div>
+            </div>
+            <div class="modal-option" onclick="applyHumePipeNP3SubCategory(300, '12&quot;', 1070.00, 297.00)">
+                <div><strong>300 mm (12") Dia</strong></div><div style="color:#2563eb; font-weight:bold;">₹1,070.00 / RM</div>
+            </div>
+            <div class="modal-option" onclick="applyHumePipeNP3SubCategory(350, '14&quot;', 1190.00, 297.00)">
+                <div><strong>350 mm (14") Dia</strong></div><div style="color:#2563eb; font-weight:bold;">₹1,190.00 / RM</div>
+            </div>
+            <div class="modal-option" onclick="applyHumePipeNP3SubCategory(450, '18&quot;', 1705.00, 297.00)">
+                <div><strong>450 mm (18") Dia</strong></div><div style="color:#2563eb; font-weight:bold;">₹1,705.00 / RM</div>
+            </div>
+            <div class="modal-option" onclick="applyHumePipeNP3SubCategory(600, '24&quot;', 2132.00, 387.00)">
+                <div><strong>600 mm (24") Dia</strong></div><div style="color:#2563eb; font-weight:bold;">₹2,132.00 / RM</div>
+            </div>
+            <div class="modal-option" onclick="applyHumePipeNP3SubCategory(900, '36&quot;', 4012.00, 477.00)">
+                <div><strong>900 mm (36") Dia</strong></div><div style="color:#2563eb; font-weight:bold;">₹4,012.00 / RM</div>
+            </div>
+            <div class="modal-option" onclick="applyHumePipeNP3SubCategory(1000, '40&quot;', 4550.00, 477.00)">
+                <div><strong>1000 mm (40") Dia</strong></div><div style="color:#2563eb; font-weight:bold;">₹4,550.00 / RM</div>
+            </div>
+            <div class="modal-option" onclick="applyHumePipeNP3SubCategory(1200, '48&quot;', 6128.00, 477.00)">
+                <div><strong>1200 mm (48") Dia</strong></div><div style="color:#2563eb; font-weight:bold;">₹6,128.00 / RM</div>
+            </div>
+
+            <div style="text-align:right; margin-top:10px;">
+                <button type="button" class="btn-del" style="padding:6px 12px;" onclick="closeHumePipeNP3Modal()">रद्द करें (Cancel)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- POPUP MODAL FOR ITEM NO 11: CONJUNCTION JOINTS SELECTION -->
+    <div class="modal-overlay" id="conjunctionModal">
+        <div class="modal-box">
+            <div class="modal-header">🛣️ Conjunction Joints - सड़क का विवरण दर्ज करें:</div>
+            <p style="font-size:12px; color:#475569; margin-bottom:12px;">Making of Conjunction Joints at every 4.5 mtr filling with Bituminous Board (Labour Rate: ₹25.00 / RMT)</p>
+
+            <div class="form-group" style="margin-bottom:10px;">
+                <label>सड़क की कुल लंबाई (Road Length in Meters)</label>
+                <input type="number" id="pop_road_length" step="0.1" value="45" placeholder="जैसे: 45">
+            </div>
+            <div class="form-group" style="margin-bottom:15px;">
+                <label>सड़क की चौड़ाई (Road Width in Meters)</label>
+                <input type="number" id="pop_road_width" step="0.01" value="3.75" placeholder="जैसे: 3.75">
+            </div>
+
+            <div style="text-align:right;">
+                <button type="button" class="btn-del" style="padding:6px 12px; margin-right:8px;" onclick="closeConjunctionModal()">रद्द करें</button>
+                <button type="button" class="btn-add" style="padding:6px 16px; background:#27ae60;" onclick="applyConjunctionJoints()">गणना लागू करें (Apply)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- POPUP MODAL FOR ITEM NO 12: BRICKWORK DISMANTLING RECOVERY -->
+    <div class="modal-overlay" id="dismantlingModal">
+        <div class="modal-box">
+            <div class="modal-header">🔨 Dismantling Brick Work - Material Recovery % चुनें:</div>
+            <p style="font-size:12px; color:#475569; margin-bottom:12px;">Dismantling brick work in cement mortar within 60m lead (Labour Rate: ₹403.20 / Cum). 1 Cum Brickwork contains 460 Bricks.</p>
+
+            <div class="form-group" style="margin-bottom:15px;">
+                <label>ईंटों की रिकवरी प्रतिशत (Brick Recovery %)</label>
+                <select id="pop_brick_recovery_pct" style="padding:8px; border:1.5px solid #2563eb; font-weight:bold; color:#1e293b; border-radius:5px;">
+                    <option value="20">20% Recovery (92 Bricks Credit / Cum)</option>
+                    <option value="30">30% Recovery (138 Bricks Credit / Cum)</option>
+                    <option value="40">40% Recovery (184 Bricks Credit / Cum)</option>
+                    <option value="50" selected>50% Recovery (230 Bricks Credit / Cum)</option>
+                    <option value="60">60% Recovery (276 Bricks Credit / Cum)</option>
+                    <option value="70">70% Recovery (322 Bricks Credit / Cum)</option>
+                    <option value="80">80% Recovery (368 Bricks Credit / Cum)</option>
+                </select>
+            </div>
+
+            <div style="text-align:right;">
+                <button type="button" class="btn-del" style="padding:6px 12px; margin-right:8px;" onclick="closeDismantlingModal()">रद्द करें</button>
+                <button type="button" class="btn-add" style="padding:6px 16px; background:#27ae60;" onclick="applyDismantlingRecovery()">रिकवरी लागू करें (Apply)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- POPUP MODAL STEP 1 FOR ITEM NO 13: MULTIPLE MARKET RATE ITEMS SELECTION -->
+    <div class="modal-overlay" id="marketItemsSelectModal">
+        <div class="modal-box">
+            <div class="modal-header">🛒 Market Rate Items - मल्टीपल सेलेक्ट करें:</div>
+            <p style="font-size:12px; color:#475569; margin-bottom:12px;">जिन-जिन बाज़ार दर वाले आइटम की आवश्यकता है, उन्हें टिक (Check) करें:</p>
+
+            <div id="market_items_checkbox_container" style="display:flex; flex-direction:column; gap:8px; margin-bottom:15px;"></div>
+
+            <div style="text-align:right;">
+                <button type="button" class="btn-del" style="padding:6px 12px; margin-right:8px;" onclick="closeMarketItemsSelectModal()">रद्द करें</button>
+                <button type="button" class="btn-add" style="padding:6px 16px; background:#2563eb;" onclick="proceedToMarketItemsQtyStep()">आगे बढ़ें (Next: Enter Qty & Rate)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- POPUP MODAL STEP 2 FOR ITEM NO 13: QUANTITY & RATE ENTRY FOR SELECTED ITEMS -->
+    <div class="modal-overlay" id="marketItemsQtyModal">
+        <div class="modal-box">
+            <div class="modal-header">📦 चुने गए आइटम्स की मात्रा (Qty) और दर (Rate) दर्ज करें:</div>
+            <p style="font-size:12px; color:#475569; margin-bottom:12px;">चुने गए बाज़ार दर के आइटम्स के लिए मात्रा एवं दर भरें (जरूरत पड़ने पर दर बदल भी सकते हैं):</p>
+
+            <div id="market_items_qty_container" style="display:flex; flex-direction:column; gap:10px; margin-bottom:15px;"></div>
+
+            <div style="text-align:right;">
+                <button type="button" class="btn-del" style="padding:6px 12px; margin-right:8px;" onclick="closeMarketItemsQtyModal()">रद्द करें</button>
+                <button type="button" class="btn-add" style="padding:6px 16px; background:#27ae60;" onclick="applyMarketRateItemsToMeasurement()">माप तालिका में जोड़ें (Add to Estimate)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- POPUP MODAL FOR ITEM NO 14: SCRAPPING PAINT SELECTION -->
+    <div class="modal-overlay" id="scrappingModal">
+        <div class="modal-box">
+            <div class="modal-header">🪛 Scrapping Old Paint - श्रेणी/प्रकार चुनें:</div>
+            <p style="font-size:12px; color:#475569; margin-bottom:12px;">Scrapping old painted surface including disposal of all scraped material within 30m lead.</p>
+
+            <div class="modal-option" onclick="applyScrappingCategory('Metal Paint Scrapping', 22.50)">
+                <div>
+                    <strong>Option A - Metal Paint Scrapping</strong><br>
+                    <span style="font-size:11px; color:#64748b;">Scrapping old paint on metal surface</span>
+                </div>
+                <div style="color:#2563eb; font-weight:bold;">₹22.50 / Sqm</div>
+            </div>
+
+            <div class="modal-option" onclick="applyScrappingCategory('Over Plaster Paint Scrapping', 10.00)">
+                <div>
+                    <strong>Option B - Over Plaster Paint Scrapping</strong><br>
+                    <span style="font-size:11px; color:#64748b;">Scrapping old paint on plastered wall surface</span>
+                </div>
+                <div style="color:#2563eb; font-weight:bold;">₹10.00 / Sqm</div>
+            </div>
+
+            <div style="text-align:right; margin-top:10px;">
+                <button type="button" class="btn-del" style="padding:6px 12px;" onclick="closeScrappingModal()">रद्द करें (Cancel)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- POPUP MODAL FOR ITEM NO 15: WATERPROOF CEMENT PAINT RATE SELECTION -->
+    <div class="modal-overlay" id="paintModal">
+        <div class="modal-box">
+            <div class="modal-header">🎨 Water Proof Cement Paint - प्रकार/दर चुनें:</div>
+            <p style="font-size:12px; color:#475569; margin-bottom:12px;">Finishing walls with water proof cement paint 2 coats on new work complete as required.</p>
+
+            <div class="modal-option" onclick="applyPaintCategory('overall', 54.00, 0)">
+                <div>
+                    <strong>Option A - Overall Rate (Material Section Only)</strong><br>
+                    <span style="font-size:11px; color:#64748b;">Overall rate added in Material Section only (BOQ Part-A)</span>
+                </div>
+                <div style="color:#2563eb; font-weight:bold;">₹54.00 / Sqm</div>
+            </div>
+
+            <div class="modal-option" onclick="applyPaintCategory('split', 20.00, 38.00)">
+                <div>
+                    <strong>Option B - Labour Rate + Material Split</strong><br>
+                    <span style="font-size:11px; color:#64748b;">Labour: ₹20.00 / Sqm | Material (BOQ Part-A): ₹38.00 / Sqm</span>
+                </div>
+                <div style="color:#2563eb; font-weight:bold;">₹20.00 + ₹38.00</div>
+            </div>
+
+            <div style="text-align:right; margin-top:10px;">
+                <button type="button" class="btn-del" style="padding:6px 12px;" onclick="closePaintModal()">रद्द करें (Cancel)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- POPUP MODAL FOR ITEM NO 16: WHITE CEMENT & PUTTY RATE SELECTION -->
+    <div class="modal-overlay" id="whiteCementPuttyModal">
+        <div class="modal-box">
+            <div class="modal-header">🖌️ White Cement Coat & Wall Care Putty - श्रेणी चुनें:</div>
+            <p style="font-size:12px; color:#475569; margin-bottom:12px;">Applying one coat of white cement over new surface including rubbing with sand paper complete.</p>
+
+            <div class="modal-option" onclick="applyWhiteCementPuttyCategory('overall', 36.00, 0, 0)">
+                <div>
+                    <strong>Option A - Overall Rate (Material Section Only)</strong><br>
+                    <span style="font-size:11px; color:#64748b;">Overall rate added in Material Section only (BOQ Part-A)</span>
+                </div>
+                <div style="color:#2563eb; font-weight:bold;">₹36.00 / Sqm</div>
+            </div>
+
+            <div class="modal-option" onclick="applyWhiteCementPuttyCategory('consumption', 18.00, 0.18, 0.36)">
+                <div>
+                    <strong>Option B - Consumption Base (Labour + Material Split)</strong><br>
+                    <span style="font-size:11px; color:#64748b;">Labour: ₹18.00 / Sqm | White Cement 0.18 Kg/Sqm (@ ₹14.40/Kg) + Putty 0.36 Kg/Sqm (@ ₹30.00/Kg)</span>
+                </div>
+                <div style="color:#2563eb; font-weight:bold;">₹18.00 + Materials</div>
+            </div>
+
+            <div style="text-align:right; margin-top:10px;">
+                <button type="button" class="btn-del" style="padding:6px 12px;" onclick="closeWhiteCementPuttyModal()">रद्द करें (Cancel)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- POPUP MODAL FOR ITEM NO 19: CARTAGE OF BALLAST, KANKAR, COAL, GRIT OR SAND (NEW ITEM 19) -->
+    <div class="modal-overlay" id="cartageItem19Modal">
+        <div class="modal-box" style="max-width: 620px;">
+            <div class="modal-header">🚛 Item 19 - Cartage of Ballast, Kankar, Coal, Grit or Sand (Clause 231a):</div>
+            <p style="font-size:12px; color:#475569; margin-bottom:12px;">Enter transport distance, road type for auto-calculation as per PWD SOR rules (Soil Settlement Deduction 12.5% applied):</p>
+
+            <div class="form-group" style="margin-bottom:10px;">
+                <label>परिवहन दूरी (Distance in Kms)</label>
+                <input type="number" id="pop_cartage_kms" step="1" value="5" placeholder="जैसे: 5">
+            </div>
+            <div class="form-group" style="margin-bottom:15px;">
+                <label>सड़क का प्रकार (Road Type)</label>
+                <select id="pop_cartage_road_type" style="padding:8px; border:1.5px solid #2563eb; font-weight:bold; color:#1e293b; border-radius:5px;">
+                    <option value="pucca" selected>पक्की सड़क (Pucca Road)</option>
+                    <option value="kachcha">कच्ची सड़क (Kachcha Road - Includes 33-1/3% on rate after deducting loading/unloading)</option>
+                </select>
+            </div>
+
+            <div style="text-align:right;">
+                <button type="button" class="btn-del" style="padding:6px 12px; margin-right:8px;" onclick="closeCartageItem19Modal()">रद्द करें</button>
+                <button type="button" class="btn-add" style="padding:6px 16px; background:#27ae60;" onclick="applyCartageItem19Calculation()">माप तालिका में जोड़ें (Add to Estimate)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- POPUP MODAL FOR ITEM NO 22: 25mm THICK CC FLOOR -->
+    <div class="modal-overlay" id="ccFloorModal">
+        <div class="modal-box" style="max-width: 620px;">
+            <div class="modal-header">🏗️ Item 22 - 25mm thick P. Cement Concrete Floors (1:1.5:3):</div>
+            <p style="font-size:12px; color:#475569; margin-bottom:12px;">As per SI No- 601A. Enter area in Sqm:</p>
+
+            <div class="form-group" style="margin-bottom:15px;">
+                <label>क्षेत्रफल (Area in Sqm)</label>
+                <input type="number" id="pop_ccfloor_sqm" step="0.01" value="50" placeholder="जैसे: 50">
+            </div>
+
+            <div style="text-align:right;">
+                <button type="button" class="btn-del" style="padding:6px 12px; margin-right:8px;" onclick="closeCCFloorModal()">रद्द करें</button>
+                <button type="button" class="btn-add" style="padding:6px 16px; background:#27ae60;" onclick="applyCCFloorCalculation()">माप तालिका में जोड़ें (Add to Estimate)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- POPUP MODAL FOR ITEM NO 23: EARTH WORK IN CUTTING / EMBANKMENT -->
+    <div class="modal-overlay" id="earthWorkModal">
+        <div class="modal-box" style="max-width: 620px;">
+            <div class="modal-header">🌍 Item 23 - Earth work in cutting or in embankment in ordinary soil:</div>
+            <p style="font-size:12px; color:#475569; margin-bottom:12px;">Regular pits not exceeding 1/2m depth, 20cm layers, 1.5m lift, 30m lead. Labour Rate: ₹95.00 / Cum (Soil Settlement Deduction 12.5% applied).</p>
+
+            <div style="text-align:right;">
+                <button type="button" class="btn-del" style="padding:6px 12px; margin-right:8px;" onclick="closeEarthWorkModal()">रद्द करें</button>
+                <button type="button" class="btn-add" style="padding:6px 16px; background:#27ae60;" onclick="applyEarthWorkCalculation()">माप तालिका में जोड़ें (Add to Estimate)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- POPUP MODAL FOR ITEM NO 24: DISMANTLING OF BOE SOLING & BRICK RECOVERY -->
+    <div class="modal-overlay" id="boeDismantlingModal">
+        <div class="modal-box" style="max-width: 620px;">
+            <div class="modal-header">🧱 Item 24 - Dismantling of Brick on Edge (B.O.E.) Soling:</div>
+            <p style="font-size:12px; color:#475569; margin-bottom:12px;">Consumption: 57 Bricks / Sqm. Select Brick Recovery % (10% to 80%) & Enter Area in Sqm.</p>
+
+            <div class="form-group" style="margin-bottom:10px;">
+                <label>क्षेत्रफल (Area in Sqm)</label>
+                <input type="number" id="pop_boq_dism_sqm" step="0.01" value="50" placeholder="जैसे: 50">
+            </div>
+            <div class="form-group" style="margin-bottom:15px;">
+                <label>ईंटों की रिकवरी प्रतिशत (Brick Recovery %)</label>
+                <select id="pop_boq_dism_recovery" style="padding:8px; border:1.5px solid #2563eb; font-weight:bold; color:#1e293b; border-radius:5px;">
+                    <option value="10">10% Recovery (5.7 Bricks Credit / Sqm)</option>
+                    <option value="20">20% Recovery (11.4 Bricks Credit / Sqm)</option>
+                    <option value="30">30% Recovery (17.1 Bricks Credit / Sqm)</option>
+                    <option value="40">40% Recovery (22.8 Bricks Credit / Sqm)</option>
+                    <option value="50" selected>50% Recovery (28.5 Bricks Credit / Sqm)</option>
+                    <option value="60">60% Recovery (34.2 Bricks Credit / Sqm)</option>
+                    <option value="70">70% Recovery (39.9 Bricks Credit / Sqm)</option>
+                    <option value="80">80% Recovery (45.6 Bricks Credit / Sqm)</option>
+                </select>
+            </div>
+
+            <div style="text-align:right;">
+                <button type="button" class="btn-del" style="padding:6px 12px; margin-right:8px;" onclick="closeBOEDismantlingModal()">रद्द करें</button>
+                <button type="button" class="btn-add" style="padding:6px 16px; background:#27ae60;" onclick="applyBOEDismantlingCalculation()">माप तालिका में जोड़ें (Add to Estimate)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- POPUP MODAL FOR ITEM NO 25: BRICK SOLING (B.O.E.) -->
+    <div class="modal-overlay" id="brickSolingModal">
+        <div class="modal-box" style="max-width: 620px;">
+            <div class="modal-header">🧱 Item 25 - Brick Soling on Edge (B.O.E.):</div>
+            <p style="font-size:12px; color:#475569; margin-bottom:12px;">Consumption: 57 Bricks / Sqm, Brick Rate: ₹6,150.00 / 1000 Bricks. Enter Area in Sqm:</p>
+
+            <div class="form-group" style="margin-bottom:15px;">
+                <label>क्षेत्रफल (Area in Sqm)</label>
+                <input type="number" id="pop_brick_soling_sqm" step="0.01" value="50" placeholder="जैसे: 50">
+            </div>
+
+            <div style="text-align:right;">
+                <button type="button" class="btn-del" style="padding:6px 12px; margin-right:8px;" onclick="closeBrickSolingModal()">रद्द करें</button>
+                <button type="button" class="btn-add" style="padding:6px 16px; background:#27ae60;" onclick="applyBrickSolingCalculation()">माप तालिका में जोड़ें (Add to Estimate)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- POPUP MODAL FOR ITEM NO 26: DISMANTLING INTERLOCKING PAVER BLOCKS -->
+    <div class="modal-overlay" id="paverDismantlingModal">
+        <div class="modal-box" style="max-width: 620px;">
+            <div class="modal-header">🧱 Item 26 - Dismantling of Interlocking Concrete Paver Blocks:</div>
+            <p style="font-size:12px; color:#475569; margin-bottom:12px;">Consumption: 33.00 CC Blocks / Sqm. Select Recovery % (10% to 80%) & Enter Area in Sqm:</p>
+
+            <div class="form-group" style="margin-bottom:10px;">
+                <label>क्षेत्रफल (Area in Sqm)</label>
+                <input type="number" id="pop_paver_dism_sqm" step="0.01" value="50" placeholder="जैसे: 50">
+            </div>
+            <div class="form-group" style="margin-bottom:15px;">
+                <label>ब्लॉक्स की रिकवरी प्रतिशत (Block Recovery %)</label>
+                <select id="pop_paver_dism_recovery" style="padding:8px; border:1.5px solid #2563eb; font-weight:bold; color:#1e293b; border-radius:5px;">
+                    <option value="10">10% Recovery (3.3 Blocks Credit / Sqm)</option>
+                    <option value="20">20% Recovery (6.6 Blocks Credit / Sqm)</option>
+                    <option value="30">30% Recovery (9.9 Blocks Credit / Sqm)</option>
+                    <option value="40">40% Recovery (13.2 Blocks Credit / Sqm)</option>
+                    <option value="50" selected>50% Recovery (16.5 Blocks Credit / Sqm)</option>
+                    <option value="60">60% Recovery (19.8 Blocks Credit / Sqm)</option>
+                    <option value="70">70% Recovery (23.1 Blocks Credit / Sqm)</option>
+                    <option value="80">80% Recovery (26.4 Blocks Credit / Sqm)</option>
+                </select>
+            </div>
+
+            <div style="text-align:right;">
+                <button type="button" class="btn-del" style="padding:6px 12px; margin-right:8px;" onclick="closePaverDismantlingModal()">रद्द करें</button>
+                <button type="button" class="btn-add" style="padding:6px 16px; background:#27ae60;" onclick="applyPaverDismantlingCalculation()">माप तालिका में जोड़ें (Add to Estimate)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- POPUP MODAL FOR ITEM NO 20: INDIA MARKA-2 HAND PUMP SELECTION -->
+    <div class="modal-overlay" id="handpumpModal">
+        <div class="modal-box" style="max-width: 620px;">
+            <div class="modal-header">🚰 India Mark-2 Hand Pump (42 Mtr) - आइटम चुनें:</div>
+            <p style="font-size:12px; color:#475569; margin-bottom:12px;">जो-जो घटक (Items) इस हैंडपंप इंस्टॉलेशन में शामिल करने हैं, उन्हें चुनें और मात्रा (Qty) भरें:</p>
+
+            <div id="handpump_items_container" style="display:flex; flex-direction:column; gap:8px; max-height: 50vh; overflow-y: auto; margin-bottom:15px; padding-right: 4px;"></div>
+
+            <div style="text-align:right;">
+                <button type="button" class="btn-del" style="padding:6px 12px; margin-right:8px;" onclick="closeHandpumpModal()">रद्द करें</button>
+                <button type="button" class="btn-add" style="padding:6px 16px; background:#27ae60;" onclick="applyHandpumpSubItemsToMeasurement()">माप तालिका में जोड़ें (Add to Estimate)</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+
+        <!-- PAGE 00: MASTER PAGE -->
+        <div class="page-card" id="page-master" style="display:none;">
+            <div class="sheet-badge" style="background:#8b5cf6;">मास्टर पेज (Master Library)</div>
+            <h2 style="text-align:center; color:#6d28d9; border-bottom:2px solid #6d28d9; padding-bottom:8px; margin-top:0;">⚙️ मास्टर पेज : निर्माण कार्य पदों की सूची एवं कंजप्शन चार्ट</h2>
+            <div style="display:flex; justify-content:space-between; align-items:center; background:#f1f5f9; padding:8px 12px; font-weight:bold; margin-bottom:12px;">
+                <span>मास्टर पद सूची (Master Item Library with Consumption Factors)</span>
+                <button type="button" class="btn-add" style="background:#8b5cf6;" onclick="addMasterItem()">➕ नया मास्टर पद जोड़ें</button>
+            </div>
+            <div id="master_items_container"></div>
+        </div>
+
+        <!-- PAGE 0: INPUT FORM -->
+        <div class="page-card" id="page-form">
+            <div class="sheet-badge" style="background:#2563eb;">इनपुट फ़ॉर्म (यहाँ बदलाव करें)</div>
+            <h2 style="text-align:center; color:#1f4e79; border-bottom:2px solid #1f4e79; padding-bottom:8px; margin-top:0;">प्राक्कलन विवरण एवं माप (Data Inputs)</h2>
+
+            <div>
+                <div style="background:#f1f5f9; padding:8px 12px; font-weight:bold; margin-bottom:10px;">1. सामान्य एवं प्राक्कलन विवरण (General & Header Info)</div>
+                <div class="form-grid">
+                    <div class="form-group full-width"><label>प्रस्तावित कार्य का नाम (Work Name)</label><input type="text" id="in_Work_Name" value="" placeholder="प्रस्तावित कार्य का नाम दर्ज करें" oninput="updateAllCalculations()"></div>
+                    <div class="form-group"><label>प्राक्कलन संख्या (Estimate No.)</label><input type="text" id="in_Est_No" value="" placeholder="जैसे: 001" oninput="updateAllCalculations()"></div>
+                    <div class="form-group"><label>दिनांक (Date)</label><input type="text" id="in_Est_Date" value="" placeholder="जैसे: DD/MM/YYYY" oninput="updateAllCalculations()"></div>
+                    <div class="form-group"><label>ग्राम पंचायत का नाम (Gram Panchayat)</label><input type="text" id="in_Gram_Panchayat" value="" placeholder="ग्राम पंचायत का नाम" oninput="updateAllCalculations()"></div>
+                    <div class="form-group">
+                        <label>विकास खंड (Block)</label>
+                        <select id="in_Vikas_Khand" onchange="updateAllCalculations()">
+                            <option value="खलीलाबाद" selected>खलीलाबाद</option>
+                            <option value="नाथनगर">नाथनगर</option>
+                            <option value="हैसर बाज़ार">हैसर बाज़ार</option>
+                            <option value="सेमारियावा">सेमारियावा</option>
+                            <option value="पौली">पौली</option>
+                            <option value="मेहदावल">मेहदावल</option>
+                            <option value="बघौली">बघौली</option>
+                        </select>
+                    </div>
+                    <div class="form-group"><label>जनपद (District)</label><input type="text" id="in_District" value="संत कबीर नगर" oninput="updateAllCalculations()"></div>
+                    <div class="form-group"><label>कार्यदायी संस्था (Agency)</label><input type="text" id="in_Agency" value="ग्राम पंचायत" oninput="updateAllCalculations()"></div>
+                    <div class="form-group"><label>योजना का नाम (Scheme)</label><input type="text" id="in_Scheme" value="राज्य वित्त /केन्द्रीय वित्त" oninput="updateAllCalculations()"></div>
+                    <div class="form-group">
+                        <label>वित्तीय वर्ष (Financial Year)</label>
+                        <select id="in_FY" onchange="updateAllCalculations()">
+                            <option value="2026-27" selected>2026-27</option>
+                            <option value="2025-26">2025-26</option>
+                        </select>
+                    </div>
+                    <div class="form-group full-width"><label style="color:#d97706;">साइन बोर्ड एवं फोटो धनराशि - Sign Board & Photo Cost (₹)</label><input type="number" id="in_Signboard_Cost" value="500" placeholder="साइन बोर्ड धनराशि दर्ज करें" oninput="updateAllCalculations()"></div>
+                </div>
+
+                <div style="background:#f1f5f9; padding:8px 12px; font-weight:bold; margin-top:15px; margin-bottom:10px;">2. प्राक्कलन अधिकारी विवरण (Officers Details for Front Page)</div>
+                <div class="form-grid">
+                    <div class="form-group"><label>1. अभियंता पं० रा० वि० नाम</label><input type="text" id="in_Eng_Name" value="अमित कुमार चौधरी" oninput="updateAllCalculations()"></div>
+                    <div class="form-group"><label>2. ग्राम प्रधान नाम</label><input type="text" id="in_Pradhan_Name" value="श्रीमती अंजुम खातून" oninput="updateAllCalculations()"></div>
+                    <div class="form-group"><label>3. सचिव ग्राम पंचायत नाम</label><input type="text" id="in_Secretary_Name" value="श्री अवधेश कुमार अग्रहरी" oninput="updateAllCalculations()"></div>
+                    <div class="form-group"><label>4. सहायक विकास अधिकारी पंचायत नाम</label><input type="text" id="in_ADO_Name" value="श्री चंद्रशेखर सिंह" oninput="updateAllCalculations()"></div>
+                    <div class="form-group full-width"><label>5. जिला पंचायत राज अधिकारी नाम</label><input type="text" id="in_DPRO_Name" value="श्री अरुण कुमार यादव" oninput="updateAllCalculations()"></div>
+                </div>
+
+                <div style="background:#f1f5f9; padding:10px 12px; font-weight:bold; margin-top:15px; margin-bottom:10px; border-left:4px solid #2563eb;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                        <span style="font-size:14px; color:#1f4e79;">3. माप तालिका (Measurement Sheet)</span>
+                        <div style="display:flex; gap:8px;">
+                            <button type="button" class="btn-add" style="background:#8b5cf6;" onclick="addMeasurementRowFromDropdown()">🎯 मास्टर पद से नया जोड़ें</button>
+                            <button type="button" class="btn-add" onclick="addMeasurementRow()">➕ खाली पंक्ति जोड़ें</button>
+                        </div>
+                    </div>
+                    <div style="display:flex; gap:10px; align-items:center;">
+                        <label style="font-size:12px; color:#6d28d9; min-width:180px;">मास्टर लाइब्रेरी से पद चुनें:</label>
+                        <select id="quick_master_select" style="flex:1; border:1.5px solid #8b5cf6; padding:6px; font-weight:bold; color:#4c1d95; border-radius:4px;"></select>
+                    </div>
+                </div>
+
+                <div id="measurement_inputs_container"></div>
+            </div>
+        </div>
+
+        <!-- SHEET 1: front -->
+        <div class="page-card sheet-card" id="sheet-front">
+            <div class="sheet-badge">1. Sheet: front</div>
+            <div class="sheet-print-wrapper">
+                <div style="text-align: center; margin-bottom: 10px;">
+                    <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%231f4e79'/><text x='50' y='55' font-size='20' fill='white' text-anchor='middle' font-weight='bold'>UP</text></svg>" alt="Uttar Pradesh Sarkar Logo" style="width: 55px; height: 55px; display: block; margin: 0 auto 5px auto;">
+                    <div style="font-weight: bold; font-size: 11pt; color: #1f4e79;">उत्तर प्रदेश सरकार</div>
+                </div>
+                <div class="doc-header-center" style="font-size:13pt; line-height:1.4;">
+                    पंचायती राज विभाग<br>
+                    विकास खंड - <span class="val-field out_Vikas_Khand"></span> | जनपद - <span class="val-field out_District"></span>
+                </div>
+                <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:10pt; margin-top:12px; margin-bottom:12px; border-bottom:1px solid #000; padding-bottom:4px;">
+                    <div>प्राक्कलन संख्या: <span class="val-field out_Est_No"></span></div>
+                    <div>दिनांक: <span class="val-field out_Est_Date"></span></div>
+                </div>
+                <table class="report-table" style="font-size:10pt; margin-bottom:20px;">
+                    <tr><td style="width:38%; font-weight:bold;">प्रस्तावित कार्य का नाम :-</td><td style="font-weight:bold;"><span class="val-field out_Work_Name"></span></td></tr>
+                    <tr><td style="font-weight:bold;">कार्यदायी संस्था का नाम :-</td><td><span class="val-field out_Agency"></span></td></tr>
+                    <tr><td style="font-weight:bold;">योजना का नाम :-</td><td><span class="val-field out_Scheme"></span></td></tr>
+                    <tr><td style="font-weight:bold;">वित्तीय वर्ष :-</td><td><span class="val-field out_FY"></span></td></tr>
+                    <tr><td style="font-weight:bold;">ग्राम पंचायत का नाम :-</td><td><span class="val-field out_Gram_Panchayat"></span></td></tr>
+                </table>
+                <div style="font-weight:bold; text-align:center; margin-top:20px; margin-bottom:8px; font-size:11.5pt; text-decoration:underline;">प्राक्कलन की तैयारी का विवरण</div>
+                <table class="report-table front-sig-table" style="font-size:9.5pt;">
+                    <thead>
+                        <tr><th style="width:10%;">क्र. संख्या</th><th style="width:30%;">अधिकारी</th><th style="width:42%;">अधिकारी का नाम</th><th style="width:18%;">दिनांकित हस्ताक्षर</th></tr>
+                        <tr><th>1</th><th>2</th><th>3</th><th>4</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr style="height:70px;"><td class="text-center">1</td><td>अभियंता पं० रा० वि०</td><td><span class="val-field out_Eng_Name">अमित कुमार चौधरी</span></td><td></td></tr>
+                        <tr style="height:70px;"><td class="text-center">2</td><td>ग्राम प्रधान</td><td><span class="val-field out_Pradhan_Name">श्रीमती अंजुम खातून</span></td><td></td></tr>
+                        <tr style="height:70px;"><td class="text-center">3</td><td>सचिव ग्राम पंचायत</td><td><span class="val-field out_Secretary_Name">श्री अवधेश कुमार अग्रहरी</span></td><td></td></tr>
+                        <tr style="height:70px;"><td class="text-center">4</td><td>सहायक विकास अधिकारी पंचायत</td><td><span class="val-field out_ADO_Name">श्री चंद्रशेखर सिंह</span></td><td></td></tr>
+                        <tr style="height:70px;"><td class="text-center">5</td><td>जिला पंचायत राज अधिकारी</td><td><span class="val-field out_DPRO_Name">श्री अरुण कुमार यादव</span></td><td></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- SHEET 2: Rate. -->
+        <div class="page-card sheet-card" id="sheet-Rate">
+            <div class="sheet-badge">2. Sheet: Rate.</div>
+            <div class="sheet-print-wrapper">
+                <div class="doc-header-center">ANALYSIS OF RATES<br><span style="font-size:9pt; font-weight:normal;">(Effective from 01-05-2025)</span></div>
+                <table class="report-table" style="font-size:8pt;">
+                    <thead><tr><th style="width:5%;">Sr.</th><th>ITEM DESCRIPTION</th><th style="width:15%;">S.O.R. TYPE</th><th style="width:22%;">RATE/UNIT</th></tr></thead>
+                    <tbody>
+                        <tr><td class="text-center">1</td><td>Clearing grass and removal of rubbish up to a distance of 30 m outside periphery as per Clause 201</td><td class="text-center">S.O.R.</td><td class="text-center bold">13000.00 / Hectare<br>(1.30 / Sqm)</td></tr>
+                        <tr><td class="text-center">2</td><td>Cement</td><td class="text-center">S.O.R.</td><td class="text-center bold">320.00 / Bag</td></tr>
+                        <tr><td class="text-center">3</td><td>T.M.T. Tor Steel</td><td class="text-center">S.O.R.</td><td class="text-center bold">4990.00 / QTL</td></tr>
+                        <tr><td class="text-center">4</td><td>1st Class Brick I/C Stacking</td><td class="text-center">S.O.R.</td><td class="text-center bold">6150.00 / 1000</td></tr>
+                        <tr><td class="text-center">5</td><td>80mm thik Interlocking CC Block</td><td class="text-center">S.O.R.</td><td class="text-center bold">18 / 23.00 / Nos</td></tr>
+                        <tr><td class="text-center">6</td><td>40mm Gauge B/Ballast</td><td class="text-center">S.O.R.</td><td class="text-center bold">1410.00 / Cum</td></tr>
+                        <tr><td class="text-center">7</td><td>Local Sand</td><td class="text-center">Quarry Rate</td><td class="text-center bold">670.00 / Cum</td></tr>
+                        <tr><td class="text-center">8</td><td><strong>Coarse Sand</strong><br>Dist. 343+25 km = 368 km<br>Add C.P @ 10%: 44.00 / Cum | Deduct Loading: -35.00 / Cum<br>Deduct Royalty: -75.00 / Cum | Net Rate: 440.00 / Cum<br>Add Royalty: 75.00 / Cum | Cartage 1st to 200 km: 1823.00 / Cum<br>201 th to 168 th km @ 6.50: 1092.00 / Cum</td><td class="text-center">Quarry Rate</td><td class="text-center bold">550.00 / Cum<br><br><br><strong>Say Rs- 3452.00 / Cum</strong></td></tr>
+                        <tr><td class="text-center">9</td><td><strong>20mm Gauge Stone Grit (Dala)</strong><br>Dist.-353+25 km = 368 km<br>Deduct Loading: -35.00 / Cum | Deduct Royalty: -160.00 / Cum<br>Net Rate: 1405.00 / Cum | Add C.P @ 10%: 70.25 / Cum<br>Add Royalty: 160.00 / Cum | Cartage 1st to 200 km: 1823.00 / Cum<br>201 th to 178 th km @ 6.50: 1157.00 / Cum</td><td class="text-center">Quarry Rate</td><td class="text-center bold"><br><br><strong>Say Rs- 4510.00 / Cum</strong></td></tr>
+                        <tr><td class="text-center">10</td><td><strong>Fine Sand (Mix of 1/3 C. Sand & 2/3 Local Sand)</strong> Finess modulus >= 1.25<br>Local sand 0.67 Cum @ 670.00 / Cum = 448.90 / Cum<br>Coarse sand (Chopan) 0.33 Cum @ 3452.00 / Cum = 1139.16 / Cum</td><td class="text-center">Analysis</td><td class="text-center bold">1500.00 / Cum<br><strong>1586.00 / Cum</strong></td></tr>
+                        <tr><td class="text-center">11</td><td><strong>Cartage from 2nd Km Dist.</strong><br>Base: 124.80 / Cum | Less Loading: -35.00 / Cum<br>Add 1st km kachha: 15.90 / Cum</td><td class="text-center">S.O.R.</td><td class="text-center bold">105.70 / Cum</td></tr>
+                        <tr><td class="text-center">12</td><td>Excavation of foundation in ordinary soil I/C lift 1.5 mts and lead upto 30 mtr as si no-251</td><td class="text-center">S.O.R.</td><td class="text-center bold">109.00 / Cum</td></tr>
+                        <tr><td class="text-center">13</td><td>Earth work in cutting in ordinary soil lead 30 mtr & lift 1.5 mtr as si no-253</td><td class="text-center">S.O.R.</td><td class="text-center bold">95.00 / Cum</td></tr>
+                        <tr><td class="text-center">14</td><td>Brick soling with S.O.B 1st Class laid on flat I/C Prep of s.grade 7 blinding local earth si no-762b</td><td class="text-center">S.O.R.</td><td class="text-center bold">77.00 / Cum</td></tr>
+                        <tr><td class="text-center">15</td><td>25mm thik P. Cement concrete floors with 1:1.5:3 cement c./sand & 20mm S/grit as si no-601A</td><td class="text-center">S.O.R.</td><td class="text-center bold">63.00 / Sqmt (Labour)</td></tr>
+                        <tr><td class="text-center">16</td><td>Earth work in cutting or in embankment in ordinary soil in regular pits not exceeding 1/2m depth, 20cm layers, ramming, 1.5m lift & 30m lead (12.5% soil settlement deduction applied)</td><td class="text-center">S.O.R.</td><td class="text-center bold">95.00 / Cum (Labour)</td></tr>
+                        <tr><td class="text-center">17</td><td>Dismantling of existing Brick on Edge (B.O.E.) soling including stacking serviceable material and disposal of unserviceable</td><td class="text-center">S.O.R.</td><td class="text-center bold">10.00 / Sqm (Labour)</td></tr>
+                        <tr><td class="text-center">18</td><td>Brick soling with straight over-burnt bricks/1st class bricks laid flat and on edge (B.O.E.) including prep of sub-grade, supply of bricks, filling joints with local earth & sand</td><td class="text-center">S.O.R.</td><td class="text-center bold">77.00 / Sqm (Labour)</td></tr>
+                        <tr><td class="text-center">19</td><td>Dismantling of existing interlocking concrete paver blocks, carefully lifting, stacking serviceable blocks & disposal of unserviceable</td><td class="text-center">S.O.R.</td><td class="text-center bold">10.00 / Sqm (Labour)</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- SHEET 3: certified -->
+        <div class="page-card sheet-card" id="sheet-certified">
+            <div class="sheet-badge">3. Sheet: certified</div>
+            <div class="sheet-print-wrapper">
+                <div class="doc-header-center" style="margin-top:15px;">CERTIFICATE</div>
+                <div style="font-size:10pt; line-height:2.0; margin-top:20px; margin-bottom:30px;">
+                    <strong>IT IS CERTIFIED THAT :-</strong><br>
+                    1- The rates of Item in this Estimate are according to current P.W.D. scheduled.<br>
+                    2- The rates which are unavailable in P.W.D. schedule are based on minimum market rate per sanction rate.<br>
+                    3- The analysis of rate based as per P.W.D. standard analysis.<br>
+                    4- The distance shown in analysis are true by best of my knowledge.<br>
+                </div>
+                <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:10pt; margin-top:35px; text-align:center;">
+                    <div>Consultant Engineer</div><div>Gram Secretary</div><div>Gram Panchayat Pradhan</div>
+                </div>
+                <div class="doc-header-center" style="margin-top:50px;">SPECIFICATION</div>
+                <div style="font-size:10pt; text-align:center; font-weight:bold; margin-top:15px; margin-bottom:40px;">ALL THE WORK SHALL BE CARRIED AS PER P.W.D SPECIFICATION</div>
+                <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:10pt; text-align:center;">
+                    <div>Consultant Engineer</div><div>Gram Secretary</div><div>Gram Panchayat Pradhan</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SHEET 4: Measurement (WITHOUT TOTAL QTY COLUMN) -->
+        <div class="page-card sheet-card" id="sheet-Measurement">
+            <div class="sheet-badge">4. Sheet: Measurement</div>
+            <div class="sheet-print-wrapper">
+                <div class="doc-header-center">DETAILS OF MEASUREMENT<br><span style="font-size:9.5pt; font-weight:normal;">प्रस्तावित कार्य का नाम- <span class="val-field out_Work_Name"></span><br>ग्राम पंचायत का नाम - <span class="val-field out_Gram_Panchayat"></span> | विकास खंड - <span class="val-field out_Vikas_Khand"></span></span></div>
+                <table class="report-table" style="font-size:8.5pt;">
+                    <thead><tr><th style="width:6%;">Sr. No.</th><th style="width:42%;">Description of Item Work</th><th style="width:6%;">No</th><th style="width:9%;">L</th><th style="width:9%;">B</th><th style="width:8%;">H/D</th><th style="width:12%;">Qty</th><th style="width:8%;">Unit</th></tr><tr><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th></tr></thead>
+                    <tbody id="measurement_report_tbody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- SHEET 5: CONSUMTION (LANDSCAPE - INCLUDES WHITE CEMENT & PUTTY COLUMNS) -->
+        <div class="page-card sheet-card landscape-card" id="sheet-CONSUMTION">
+            <div class="sheet-badge">5. Sheet: CONSUMTION (Landscape Mode)</div>
+            <div class="sheet-print-wrapper">
+                <div class="doc-header-center">CONSUMPTION OF MATERIALS<br><span style="font-size:9.5pt; font-weight:normal;">प्रस्तावित कार्य का नाम- <span class="val-field out_Work_Name"></span><br>ग्राम पंचायत का नाम - <span class="val-field out_Gram_Panchayat"></span> | विकास खंड - <span class="val-field out_Vikas_Khand"></span></span></div>
+                <table class="report-table" style="font-size:7pt;">
+                    <thead>
+                        <tr>
+                            <th rowspan="2" style="width:3%;">Sr.</th>
+                            <th rowspan="2" style="width:18%;">Description of Item Work</th>
+                            <th rowspan="2" style="width:5%;">Qty</th>
+                            <th colspan="2">Cement</th>
+                            <th colspan="2">F/Sand</th>
+                            <th colspan="2">L/Sand</th>
+                            <th colspan="2">C/Sand</th>
+                            <th colspan="2">B/Ballast</th>
+                            <th colspan="2">Brick</th>
+                            <th colspan="2">S/Grit</th>
+                            <th colspan="2">Mild Steel</th>
+                            <th colspan="2">C.C. Block</th>
+                            <th colspan="2">W/Cement</th>
+                            <th colspan="2">Wall Putty</th>
+                        </tr>
+                        <tr>
+                            <th>Cons.</th><th>Bag</th>
+                            <th>Cons.</th><th>Cum</th>
+                            <th>Cons.</th><th>Cum</th>
+                            <th>Cons.</th><th>Cum</th>
+                            <th>Cons.</th><th>Cum</th>
+                            <th>Cons.</th><th>Nos.</th>
+                            <th>Cons.</th><th>Cum</th>
+                            <th>Cons.</th><th>Qtl</th>
+                            <th>Cons.</th><th>Nos.</th>
+                            <th>Cons.</th><th>Kg</th>
+                            <th>Cons.</th><th>Kg</th>
+                        </tr>
+                    </thead>
+                    <tbody id="consumption_report_tbody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- SHEET 6: BOQ -->
+        <div class="page-card sheet-card" id="sheet-BOQ">
+            <div class="sheet-badge">6. Sheet: BOQ</div>
+            <div class="sheet-print-wrapper">
+                <div class="doc-header-center">BILL OF QUANTITY<br><span style="font-size:9.5pt; font-weight:normal;">प्रस्तावित कार्य का नाम- <span class="val-field out_Work_Name"></span><br>ग्राम पंचायत का नाम - <span class="val-field out_Gram_Panchayat"></span> | विकास खंड - <span class="val-field out_Vikas_Khand"></span></span></div>
+                <div style="font-weight:bold; margin-top:6px; margin-bottom:4px; color:#1f4e79;">A. Materials Cost</div>
+                <table class="report-table" style="font-size:8pt;">
+                    <thead><tr><th style="width:5%;">Sr.</th><th style="width:32%;">Description of Item Work</th><th style="width:8%;">Qty</th><th style="width:7%;">Unit</th><th style="width:10%;">Rate</th><th style="width:12%;">Amount</th><th style="width:7%;">GST %</th><th style="width:10%;">GST Amt</th><th style="width:12%;">Grand Amount</th></tr></thead>
+                    <tbody id="boq_materials_tbody"></tbody>
+                </table>
+                <div style="font-weight:bold; margin-top:10px; margin-bottom:4px; color:#1f4e79;">B. Labour Rate / Cost (incl. T&P)</div>
+                <table class="report-table" style="font-size:8pt;">
+                    <thead><tr><th style="width:5%;">Sr.</th><th style="width:50%;">Description of Item Work</th><th style="width:10%;">Qty</th><th style="width:8%;">Unit</th><th style="width:10%;">Rate</th><th style="width:17%;">Grand Amount</th></tr></thead>
+                    <tbody id="boq_labour_tbody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- SHEET 7: Summary -->
+        <div class="page-card sheet-card" id="sheet-Summary">
+            <div class="sheet-badge">7. Sheet: Summary</div>
+            <div class="sheet-print-wrapper">
+                <div class="doc-header-center">SUMMARY OF COST<br><span style="font-size:9.5pt; font-weight:normal;">प्रस्तावित कार्य का नाम- <span class="val-field out_Work_Name"></span><br>ग्राम पंचायत का नाम - <span class="val-field out_Gram_Panchayat"></span> | विकास खंड - <span class="val-field out_Vikas_Khand"></span></span></div>
+                <table class="report-table" style="font-size:9.5pt; margin-top:18px;">
+                    <thead><tr><th style="width:10%;">Sr. No.</th><th>Item Work</th><th style="width:30%; text-align:center;">Amount (Rs.)</th></tr></thead>
+                    <tbody>
+                        <tr><td class="text-center">1</td><td>Material Cost Rs- (As details attach)</td><td class="text-center bold" id="sum_mat">0.00</td></tr>
+                        <tr><td class="text-center">2</td><td>Labour Cost Rs- (As details attach)</td><td class="text-center bold" id="sum_lab">0.00</td></tr>
+                        <tr><td class="text-center">3</td><td>Sign Board & Photo Rs-</td><td class="text-center bold" id="sum_signboard">500.00</td></tr>
+                        <tr style="background:#f8fafc;" class="bold"><td class="text-center">4</td><td>Total amount Rs</td><td class="text-center" id="sum_tot">0.00</td></tr>
+                        <tr><td class="text-center">5</td><td>Consulting Fee 1.0 % for Estimate</td><td class="text-center" id="sum_ce_est">0.00</td></tr>
+                        <tr><td class="text-center">6</td><td>Consulting Fee 1.0 % for MB</td><td class="text-center" id="sum_ce_mb">0.00</td></tr>
+                        <tr class="bold"><td class="text-center">7</td><td>Grand Total Amount Rs</td><td class="text-center" id="sum_grand">0.00</td></tr>
+                        <tr style="background:#f1f5f9; font-size:11pt;" class="bold"><td class="text-center">8</td><td>Say Rs</td><td class="text-center" style="color:#1f4e79; font-size:12pt;" id="sum_say">0.00</td></tr>
+                    </tbody>
+                </table>
+                <div style="margin-top:40px; font-size:9.5pt; line-height:2.0;">T.S. No………………………………. Date……………………………….<br>Technical Sectioned Rs-……………………………….</div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- JAVASCRIPT FOR MASTER PAGE, CALCULATIONS & NATIVE MULTI-SHEET EXCEL EXPORT -->
+    <script>
+        function round05(val) {
+            return (Math.round(val * 20) / 20).toFixed(2);
+        }
+
+        function customRound100(val) {
+            return Math.round(val / 100) * 100;
+        }
+
+        var activeClearingGrassIndex = -1;
+        var activeBrickworkIndex = -1;
+        var activeHumeItemIndex = -1;
+        var activeInterlockingItemIndex = -1;
+        var activeCCItemIndex = -1;
+        var activeHumeNP3Index = -1;
+        var activeConjunctionIndex = -1;
+        var activeDismantlingIndex = -1;
+        var activeMarketRateItemIndex = -1;
+        var activeScrappingIndex = -1;
+        var activePaintIndex = -1;
+        var activeWhiteCementPuttyIndex = -1;
+        var activeHandpumpIndex = -1;
+        var activeCartageItem19Index = -1;
+        var activeCCFloorIndex = -1;
+        var activeEarthWorkIndex = -1;
+        var activeBOEDismantlingIndex = -1;
+        var activeBrickSolingIndex = -1;
+        var activePaverDismantlingIndex = -1;
+        var activeInterlockingRate = 18.00;
+
+        function getCartageRateForKm(km) {
+            var cumulativeTable = [
+                {km: 1, rate: 100.70}, {km: 2, rate: 124.80}, {km: 3, rate: 146.20}, {km: 4, rate: 165.70}, {km: 5, rate: 183.50},
+                {km: 6, rate: 200.00}, {km: 7, rate: 215.50}, {km: 8, rate: 230.10}, {km: 9, rate: 244.00}, {km: 10, rate: 257.20},
+                {km: 11, rate: 269.90}, {km: 12, rate: 282.20}, {km: 13, rate: 294.20}, {km: 14, rate: 305.90}, {km: 15, rate: 317.20},
+                {km: 16, rate: 328.30}, {km: 17, rate: 339.20}, {km: 18, rate: 349.90}, {km: 19, rate: 360.40}, {km: 20, rate: 370.80},
+                {km: 21, rate: 381.00}, {km: 22, rate: 391.10}, {km: 23, rate: 401.10}, {km: 24, rate: 411.00}, {km: 25, rate: 420.70},
+                {km: 26, rate: 430.30}, {km: 27, rate: 439.80}, {km: 28, rate: 449.30}, {km: 29, rate: 458.70}, {km: 30, rate: 468.00}
+            ];
+
+            if (km <= 0) return 0;
+            if (km <= 30) {
+                var found = cumulativeTable.find(function(item) { return item.km === km; });
+                return found ? found.rate : 468.00;
+            } else if (km <= 75) {
+                return 468.00 + (km - 30) * 9.00;
+            } else if (km <= 100) {
+                return 468.00 + (45 * 9.00) + (km - 75) * 8.00;
+            } else if (km <= 200) {
+                return 468.00 + (45 * 9.00) + (25 * 8.00) + (km - 100) * 7.50;
+            } else {
+                return 468.00 + (45 * 9.00) + (25 * 8.00) + (100 * 7.50) + (km - 200) * 6.50;
+            }
+        }
+
+        var marketRateCatalog = [
+            { id: 'mr_1', name: 'Supply of Fevicol SH', unit: 'Kg', rate: 180.00, gstP: 18 },
+            { id: 'mr_2', name: 'Supply of Screws (As per Market Rate)', unit: 'Kg', rate: 350.00, gstP: 0 },
+            { id: 'mr_3', name: 'Laminate Sunmica/Mica (As per Market Rate)', unit: 'Sqft', rate: 65.00, gstP: 0 },
+            { id: 'mr_4', name: 'Door Closer', unit: 'Nos', rate: 1200.00, gstP: 18 },
+            { id: 'mr_5', name: 'Door Handle Steel (As per Market Rate)', unit: 'Nos', rate: 200.00, gstP: 0 },
+            { id: 'mr_6', name: 'Door Lock (As per Market Rate)', unit: 'Nos', rate: 500.00, gstP: 0 },
+            { id: 'mr_7', name: 'Curtain Rod 20mm (As per Market Rate)', unit: 'RMT', rate: 68.00, gstP: 0 },
+            { id: 'mr_8', name: 'Supply and fixing of Split AC 2 Ton capacity (As per Market Rate)', unit: 'Nos', rate: 49999.00, gstP: 0 },
+            { id: 'mr_9', name: 'Stabilizer Supply and fixing 90V-240V (As per Market Rate)', unit: 'Nos', rate: 8790.00, gstP: 0 },
+            { id: 'mr_10', name: 'Power Board with 5 mtr cable (As per Market Rate)', unit: 'Nos', rate: 1000.00, gstP: 0 },
+            { id: 'mr_11', name: 'Picture Drawing and Lettering (As per Market Rate)', unit: 'Sqmt', rate: 340.00, gstP: 0 },
+            { id: 'mr_12', name: 'Supply of Murga Jali', unit: 'Sqm', rate: 45.00, gstP: 18 }
+        ];
+
+        var handpumpCatalog = [
+            { id: 'hp_1a', desc: 'Supply of Material required for Installation of Handpump: India Mark-II Handpump Machine Set', unit: 'No', rate: 6950.00, defaultQty: 1, type: 'material', gstP: 18 },
+            { id: 'hp_1b', desc: 'PVC Pipe 110 mm dia 6 Kg/Sqcm.', unit: 'M', rate: 272.00, defaultQty: 24, type: 'material', gstP: 18 },
+            { id: 'hp_1c', desc: 'PVC Pipe 63 mm dia 6 Kg/Sqcm.', unit: 'M', rate: 108.00, defaultQty: 14, type: 'material', gstP: 18 },
+            { id: 'hp_1d', desc: 'PVC Strainer with blind pipe 50 mm nominal dia.', unit: 'No', rate: 422.00, defaultQty: 1, type: 'material', gstP: 18 },
+            { id: 'hp_1e', desc: 'FRP Coated PVC reducer 110×63 mm dia.', unit: 'No', rate: 122.00, defaultQty: 1, type: 'material', gstP: 18 },
+            { id: 'hp_1f', desc: 'GI Pipe medium class 32 mm dia.', unit: 'M', rate: 245.00, defaultQty: 24, type: 'material', gstP: 18 },
+            { id: 'hp_2', desc: 'Carriage of H.P. Machine, pipes, strainer etc. from store to site of work', unit: 'Job', rate: 1190.00, defaultQty: 1, type: 'labour', gstP: 0 },
+            { id: 'hp_3', desc: 'Hiring and Carting charge of T&P required for boring of 150 mm dia bore by palm and pressure method, digging of pit etc. completed.', unit: 'No', rate: 205.00, defaultQty: 1, type: 'labour', gstP: 0 },
+            { id: 'hp_4a', desc: 'Boring of 150 mm dia bore by palm and pressure method: 0–30 m', unit: 'M', rate: 233.00, defaultQty: 30, type: 'labour', gstP: 0 },
+            { id: 'hp_4b', desc: 'Boring of 150 mm dia bore by palm and pressure method: 30–45 m', unit: 'M', rate: 256.00, defaultQty: 12, type: 'labour', gstP: 0 },
+            { id: 'hp_5a', desc: 'Lowering of PVC Pipe (110/63 mm dia) assembly and PVC Strainer with blind pipe (50 mm nominal dia): 0–30 m', unit: 'M', rate: 14.50, defaultQty: 30, type: 'labour', gstP: 0 },
+            { id: 'hp_5b', desc: 'Lowering of PVC Pipe (110/63 mm dia) assembly and PVC Strainer with blind pipe (50 mm nominal dia): 30–45 m', unit: 'M', rate: 16.00, defaultQty: 12, type: 'labour', gstP: 0 },
+            { id: 'hp_6', desc: 'Supply and packing of course sand in space around strainer and blind pipe.', unit: 'Job', rate: 560.00, defaultQty: 1, type: 'material', gstP: 18 },
+            { id: 'hp_7', desc: 'Supply and filling of Bentonite between borehole and casing pipe as required.', unit: 'Job', rate: 215.00, defaultQty: 1, type: 'material', gstP: 18 },
+            { id: 'hp_8', desc: 'Installation of India Mark-II handpump with GI Pipe and Connecting rod.', unit: 'Job', rate: 618.00, defaultQty: 1, type: 'labour', gstP: 0 },
+            { id: 'hp_9', desc: 'Development of Handpump as per satisfaction of Engineer-in-charge.', unit: 'Job', rate: 110.00, defaultQty: 1, type: 'labour', gstP: 0 },
+            { id: 'hp_10', desc: 'Disinfection of Handpump including supply of material.', unit: 'Job', rate: 75.00, defaultQty: 1, type: 'material', gstP: 18 },
+            { id: 'hp_11', desc: 'Construction of Cast in Situ Plateform (1.85 m dia) as per departmental type drawing and design including supply of all material, labour etc complete.', unit: 'No', rate: 8000.00, defaultQty: 1, type: 'material', gstP: 18 },
+            { id: 'hp_13', desc: 'Water testing work.', unit: 'Job', rate: 65.00, defaultQty: 1, type: 'labour', gstP: 0 },
+            { id: 'hp_14', desc: 'Water testing work (Chemical/Bacteriological)', unit: 'Job', rate: 2430.00, defaultQty: 1, type: 'material', gstP: 18 }
+        ];
+
+        var masterLibrary = [
+            { id: 'm_item_1', isClearingGrassParent: true, desc: 'Clearing grass and removal of rubbish up to a distance of 30 m outside the periphery of the area as per Technical Specification Clause 201.', shortName: 'Clearing grass and removal of rubbish', unit: 'Sqm', labourRate: 1.30, cons: { cemCons: 0, fsCons: 0, lsCons: 0, csCons: 0, bbCons: 0, brkCons: 0, sgCons: 0, stCons: 0, ccCons: 0, wcCons: 0, ptCons: 0 } },
+            { id: 'm_item_2', desc: 'Excavation of foundation in ordinarysoil including lift1.5 mtr & lead upto 30mtr. As/si no.251', shortName: 'Excavation of foundation', unit: 'Cum', labourRate: 109, cons: { cemCons: 0, fsCons: 0, lsCons: 0, csCons: 0, bbCons: 0, brkCons: 0, sgCons: 0, stCons: 0, ccCons: 0, wcCons: 0, ptCons: 0 } },
+            { id: 'm_item_3', desc: 'Cement concrete with 40mm gauge brick ballast sand of 1.25 F.M. and cement in proportion 12:6:1 in foundation and under floors including supply of all materials labour and tools and plants etc. required for proper complation of the work. Sor no- 273', shortName: 'PCC 1:6:12', unit: 'Cum', labourRate: 636, cons: { cemCons: 2.24, fsCons: 0.5, lsCons: 0, csCons: 0, bbCons: 1.0, brkCons: 0, sgCons: 0, stCons: 0, ccCons: 0, wcCons: 0, ptCons: 0 } },
+            { id: 'm_item_4', isBrickworkParent: true, desc: 'Class 150 sub class A brick in cement fine sand mortar in foundation & plinth / superstructure as per specification.', shortName: '1st class Brick Work', unit: 'Cum', labourRate: 445.00, cons: { cemCons: 1.85, fsCons: 0.27, lsCons: 0, csCons: 0, bbCons: 0, brkCons: 460, sgCons: 0, stCons: 0, ccCons: 0, wcCons: 0, ptCons: 0 } },
+            { id: 'm_item_5', isInterlockingParent: true, desc: 'Interlocking concrete pavement block 80mm soling work as per specification', shortName: 'Interlocking CC block 80mm', unit: 'Sqm', labourRate: 72, cons: { cemCons: 0, fsCons: 0, lsCons: 0.065, csCons: 0, bbCons: 0, brkCons: 0, sgCons: 0, stCons: 0, ccCons: 35, wcCons: 0, ptCons: 0 } },
+            { id: 'm_item_6', desc: '12 mm thick plaster in 1:4 cement fine sand mortar', shortName: '12 mm thick plaster in 1:4', unit: 'Sqm', labourRate: 59, cons: { cemCons: 0.114, fsCons: 0.015, lsCons: 0, csCons: 0, bbCons: 0, brkCons: 0, sgCons: 0, stCons: 0, ccCons: 0, wcCons: 0, ptCons: 0 } },
+            { id: 'm_item_7', desc: 'R.C.C. work with cement approved coarse sand and 20mm gauge approved stone grit in the proportion of 1:2:4 in lintels of doors and windows, excluding supply of reinforcement and its fixing and binding the same with 24 B.W.G.G.I. binding wire and including necessary centering and shuttering etc. and also including S/o all materials required for proper completion of the work.', shortName: 'RCC IN 1:2:4', unit: 'Cum', labourRate: 1250, cons: { cemCons: 6.66, fsCons: 0, lsCons: 0, csCons: 0.45, bbCons: 0, brkCons: 0, sgCons: 0.90, stCons: 0.0945, ccCons: 0, wcCons: 0, ptCons: 0 } },
+            { id: 'm_item_8', desc: 'Removal of unserviceable soil including excavation, loading and disposal upto outside municipal limit lead but excluding replacement by suitable soil which shall be paid separately as per clause 305 (Ref. of Analysis: MORT&H 301 - 3.11).', shortName: 'Removal of unserviceable soil', unit: 'Cum', labourRate: 45.00, cons: { cemCons: 0, fsCons: 0, lsCons: 0, csCons: 0, bbCons: 0, brkCons: 0, sgCons: 0, stCons: 0, ccCons: 0, wcCons: 0, ptCons: 0 } },
+            { id: 'm_item_9', isHumeParent: true, desc: 'Removing all types of Hume pipes and stacking within a lead of 1000 m including earthwork and dismantling of masonry works as per Technical Specification Clause 202.', shortName: 'Removing Hume pipes Clause 202', unit: 'M', labourRate: 110.00, cons: { cemCons: 0, fsCons: 0, lsCons: 0, csCons: 0, bbCons: 0, brkCons: 0, sgCons: 0, stCons: 0, ccCons: 0, wcCons: 0, ptCons: 0 } },
+            { id: 'm_item_10', isCCParent: true, desc: 'Cement Concrete with approved 2 cm gauge stone grit, approved coarse sand and cement in the proportion of 4:2:1 including supply of materials, labour and T&P etc. required for proper completion of the work.', shortName: 'CC 1:2:4 (M15/M20)', unit: 'Cum', labourRate: 882.00, cons: { cemCons: 6.66, fsCons: 0, lsCons: 0, csCons: 0.45, bbCons: 0, brkCons: 0, sgCons: 0.90, stCons: 0, ccCons: 0, wcCons: 0, ptCons: 0 } },
+            { id: 'm_item_11', isHumeNP3Parent: true, desc: 'Providing and supplying R.C.C. Hume Pipe, NP-3 Class (Spigot & Socket Joint), conforming to IS: 458 (latest revision), manufactured with machine-mixed cement concrete, reinforced with high tensile steel reinforcement, properly compacted and cured, complete with all standard fittings and accessories, suitable for storm water drainage, culverts, cross drainage works and sewerage applications, including loading, unloading, stacking at site and all incidental charges, complete in all respects.', shortName: 'RCC Hume Pipe NP-3 Supply', unit: 'RM', labourRate: 0, pipeRate: 530, pipeDiaMm: 150, pipeDiaInch: '6"', layingRatePerPipe: 297.00, cons: { cemCons: 0, fsCons: 0, lsCons: 0, csCons: 0, bbCons: 0, brkCons: 0, sgCons: 0, stCons: 0, ccCons: 0, wcCons: 0, ptCons: 0 } },
+            { id: 'm_item_12', isConjunctionParent: true, desc: 'Making of Conjunction Joints at every 4.5 mtr filling with Bituminous Board complete in all respects as per specification.', shortName: 'Making of Conjunction Joints', unit: 'RMT', labourRate: 25.00, cons: { cemCons: 0, fsCons: 0, lsCons: 0, csCons: 0, bbCons: 0, brkCons: 0, sgCons: 0, stCons: 0, ccCons: 0, wcCons: 0, ptCons: 0 } },
+            { id: 'm_item_13', isDismantlingParent: true, desc: 'Dismantling brick work or stone work in lime or cement mortar and including stacking of materials as directed by the Engineer-in-Charge within a distance of 60 METERS.', shortName: 'Dismantling Brick Work', unit: 'Cum', labourRate: 403.20, cons: { cemCons: 0, fsCons: 0, lsCons: 0, csCons: 0, bbCons: 0, brkCons: -230, sgCons: 0, stCons: 0, ccCons: 0, wcCons: 0, ptCons: 0 } },
+            { id: 'm_item_14', isMarketRateParent: true, desc: 'Supply and fixing of Market Rate Material Items complete in all respects.', shortName: 'Market Rate Items (Multiple)', unit: 'Nos', labourRate: 0, cons: { cemCons: 0, fsCons: 0, lsCons: 0, csCons: 0, bbCons: 0, brkCons: 0, sgCons: 0, stCons: 0, ccCons: 0, wcCons: 0, ptCons: 0 } },
+            { id: 'm_item_15', isScrappingParent: true, desc: 'Scrapping old painted surface including disposal of all scraped/removed painted material at a lead of 30 mtr, complete as required.', shortName: 'Scrapping old painted surface', unit: 'Sqm', labourRate: 22.50, cons: { cemCons: 0, fsCons: 0, lsCons: 0, csCons: 0, bbCons: 0, brkCons: 0, sgCons: 0, stCons: 0, ccCons: 0, wcCons: 0, ptCons: 0 } },
+            { id: 'm_item_16', isPaintParent: true, desc: 'Finishing walls with water proof cement paint of approved make and quality on new work with two coat to give an even shade including supply of all materials, labour and tools & plants etc. required for proper completion of the work.', shortName: 'Waterproof Cement Paint 2 Coats', unit: 'Sqm', labourRate: 54.00, paintMaterialRate: 0, cons: { cemCons: 0, fsCons: 0, lsCons: 0, csCons: 0, bbCons: 0, brkCons: 0, sgCons: 0, stCons: 0, ccCons: 0, wcCons: 0, ptCons: 0 } },
+            { id: 'm_item_17', isWhiteCementPuttyParent: true, desc: 'Applying one coat of white cement over new surface including rubbing with sand paper including all materials, T&P etc. required for proper completion of the work.', shortName: 'White Cement Coat & Putty', unit: 'Sqm', labourRate: 0, overallMaterialRate: 36.00, cons: { cemCons: 0, fsCons: 0, lsCons: 0, csCons: 0, bbCons: 0, brkCons: 0, sgCons: 0, stCons: 0, ccCons: 0, wcCons: 0, ptCons: 0 } },
+            { id: 'm_item_18', desc: 'Supply and fixing of 3 cm (1X1/4) thick commercial quality (Kanju) Sitapur ply or other approved plywood flush shutters, fully panelled, including supply and fixing of wooden cleats and stops and including fixing & adjustment of hinges, bolts, locks, handles, spring and/or other fittings but excluding their supply, including painting with two coats of Black Japan on all iron fittings if necessary, complete as required, as per Item No. 411', shortName: 'Flush Door Shutter Plywood', unit: 'Sqm', labourRate: 0, materialOnlyRate: 1425.00, cons: { cemCons: 0, fsCons: 0, lsCons: 0, csCons: 0, bbCons: 0, brkCons: 0, sgCons: 0, stCons: 0, ccCons: 0, wcCons: 0, ptCons: 0 } },
+            { id: 'm_item_19', desc: 'Mild steel or iron in plain work such as in reinforced concrete or reinforced brick work (when not included in overall rates), wrought to required shape as necessary, including binding for proper completion of the work and including supply of steel and its wastage. Bend books and authorized overlapping shall be measured', shortName: 'Mild Steel / Reinforcement', unit: 'Qtl', labourRate: 909.00, steelConsPerCum: 9.8, cons: { cemCons: 0, fsCons: 0, lsCons: 0, csCons: 0, bbCons: 0, brkCons: 0, sgCons: 0, stCons: 0, ccCons: 0, wcCons: 0, ptCons: 0 } },
+            { id: 'm_item_20', isCartage19Parent: true, desc: 'Cartage of Ballast, Kankar, Coal, Grit or Sand etc., including loading and unloading but excluding stacking as per PWD Clause 231(a).', shortName: 'Cartage of Ballast/Grit/Sand (231a)', unit: 'Cum', labourRate: 0, cons: { cemCons: 0, fsCons: 0, lsCons: 0, csCons: 0, bbCons: 0, brkCons: 0, sgCons: 0, stCons: 0, ccCons: 0, wcCons: 0, ptCons: 0 } },
+            { id: 'm_item_21', isHandpumpParent: true, desc: 'INDIA MARKA-2 hand pump General strata estimate 42 mtr complete with installation and platform.', shortName: 'INDIA MARKA-2 Hand Pump (42 mtr)', unit: 'Job', labourRate: 0, cons: { cemCons: 0, fsCons: 0, lsCons: 0, csCons: 0, bbCons: 0, brkCons: 0, sgCons: 0, stCons: 0, ccCons: 0, wcCons: 0, ptCons: 0 } },
+            { id: 'm_item_22', isCCFloorParent: true, desc: '25mm thik P. Cement concrete floors with 1:1.5:3 cement c./sand & 20mm S/grit as si no- 601A', shortName: '25mm thik CC Floor (1:1.5:3)', unit: 'Sqm', labourRate: 63.00, cons: { cemCons: 0.025, fsCons: 0, lsCons: 0, csCons: 0.012, bbCons: 0, brkCons: 0, sgCons: 0.023, stCons: 0, ccCons: 0, wcCons: 0, ptCons: 0 } },
+            { id: 'm_item_23', isEarthWorkParent: true, desc: 'Earth work in cutting or in embankment in ordinary soil excavation to be in the form of regular pits not exceeding 1/2 meter in depth and earth work in embankment to be in 20cm layers, including ramming and dressing the surface to required levels and slopes and also including 1.5m lift and 30m lead. The earth form cutting to be used in making embankent or to be deposited as spoil banks within 30m distance in directed by the E/I.', shortName: 'Earth work in cutting/embankment', unit: 'Cum', labourRate: 95.00, cons: { cemCons: 0, fsCons: 0, lsCons: 0, csCons: 0, bbCons: 0, brkCons: 0, sgCons: 0, stCons: 0, ccCons: 0, wcCons: 0, ptCons: 0 } },
+            { id: 'm_item_24', isBOEDismantlingParent: true, desc: 'Dismantling of existing Brick on Edge (B.O.E.) soling, including lifting/removing the bricks and stacking the serviceable material as directed and disposal of unserviceable material, including all labour, T&P etc. required for proper completion of the work.', shortName: 'Dismantling of B.O.E. Soling', unit: 'Sqm', labourRate: 10.00, cons: { cemCons: 0, fsCons: 0, lsCons: 0, csCons: 0, bbCons: 0, brkCons: -57, sgCons: 0, stCons: 0, ccCons: 0, wcCons: 0, ptCons: 0 } },
+            { id: 'm_item_25', isBrickSolingParent: true, desc: 'Brick soling with straight over-burnt bricks/1st class bricks laid flat and on edge (B.O.E.) including preparation of sub-grade, supply of bricks, filling joints with local earth & sand', shortName: 'Brick Soling on Edge (B.O.E.)', unit: 'Sqm', labourRate: 77.00, cons: { cemCons: 0, fsCons: 0, lsCons: 0, csCons: 0, bbCons: 0, brkCons: 57, sgCons: 0, stCons: 0, ccCons: 0, wcCons: 0, ptCons: 0 } },
+            { id: 'm_item_26', isPaverDismantlingParent: true, desc: 'Dismantling of existing interlocking concrete paver blocks, carefully lifting and removing the paver blocks without unnecessary damage, stacking the serviceable blocks as directed by the Engineer-in-Charge, disposal of unserviceable/damaged blocks, removal of bedding sand/loose material wherever required, cleaning of site and all labour, tools and T&P required for proper completion of the work, complete as directed by the Engineer-in-Charge.', shortName: 'Dismantling Interlocking Paver Blocks', unit: 'Sqm', labourRate: 10.00, cons: { cemCons: 0, fsCons: 0, lsCons: 0, csCons: 0, bbCons: 0, brkCons: 0, sgCons: 0, stCons: 0, ccCons: -33, wcCons: 0, ptCons: 0 } }
+        ];
+
+        var measurementData = [];
+
+        function renderMasterPage() {
+            var container = document.getElementById('master_items_container');
+            var html = '';
+            masterLibrary.forEach(function(mItem, idx) {
+                html += `
+                <div style="background:#f8fafc; border:1.5px solid #c4b5fd; padding:12px; border-radius:6px; margin-bottom:12px;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                    <span style="font-weight:bold; font-size:13px; color:#6d28d9;">मास्टर पद #${idx + 1}</span>
+                    ${masterLibrary.length > 1 ? `<button type="button" class="btn-del" onclick="removeMasterItem(${idx})">🗑️ मास्टर पद हटाएँ</button>` : ''}
+                  </div>
+                  <div class="form-grid" style="margin-bottom:8px;">
+                    <div class="form-group full-width"><label>मद विवरण (Full Description)</label><input type="text" value="${escapeHtml(mItem.desc)}" oninput="updateMasterProp(${idx}, 'desc', this.value)"></div>
+                    <div class="form-group"><label>संक्षिप्त नाम (CONSUMTION नाम)</label><input type="text" value="${escapeHtml(mItem.shortName)}" oninput="updateMasterProp(${idx}, 'shortName', this.value)"></div>
+                    <div class="form-group"><label>इकाई (Unit)</label><input type="text" value="${escapeHtml(mItem.unit)}" oninput="updateMasterProp(${idx}, 'unit', this.value)"></div>
+                    <div class="form-group full-width"><label>श्रम दर (Labour Rate ₹ per ${mItem.unit})</label><input type="number" step="0.1" value="${mItem.labourRate || 0}" oninput="updateMasterProp(${idx}, 'labourRate', this.value)"></div>
+                  </div>
+                  <div style="background:#ede9fe; padding:4px 8px; font-weight:bold; font-size:11px; margin-bottom:6px; color:#5b21b6;">सामग्री खपत गुणांक (Consumption Factors per ${mItem.unit}):</div>
+                  <div style="display:grid; grid-template-columns: repeat(11, 1fr); gap:4px;">
+                    <div><label style="font-size:8px; font-weight:bold;">Cement (Bag)</label><input type="number" step="0.001" style="width:100%; font-size:10px; padding:2px;" value="${mItem.cons.cemCons || 0}" oninput="updateMasterCons(${idx}, 'cemCons', this.value)"></div>
+                    <div><label style="font-size:8px; font-weight:bold;">F/Sand (Cum)</label><input type="number" step="0.001" style="width:100%; font-size:10px; padding:2px;" value="${mItem.cons.fsCons || 0}" oninput="updateMasterCons(${idx}, 'fsCons', this.value)"></div>
+                    <div><label style="font-size:8px; font-weight:bold;">L/Sand (Cum)</label><input type="number" step="0.001" style="width:100%; font-size:10px; padding:2px;" value="${mItem.cons.lsCons || 0}" oninput="updateMasterCons(${idx}, 'lsCons', this.value)"></div>
+                    <div><label style="font-size:8px; font-weight:bold; color:#2563eb;">C/Sand (Cum)</label><input type="number" step="0.001" style="width:100%; font-size:10px; padding:2px;" value="${mItem.cons.csCons || 0}" oninput="updateMasterCons(${idx}, 'csCons', this.value)"></div>
+                    <div><label style="font-size:8px; font-weight:bold;">B/Ballast (Cum)</label><input type="number" step="0.001" style="width:100%; font-size:10px; padding:2px;" value="${mItem.cons.bbCons || 0}" oninput="updateMasterCons(${idx}, 'bbCons', this.value)"></div>
+                    <div><label style="font-size:8px; font-weight:bold;">Brick (Nos)</label><input type="number" step="1" style="width:100%; font-size:10px; padding:2px;" value="${mItem.cons.brkCons || 0}" oninput="updateMasterCons(${idx}, 'brkCons', this.value)"></div>
+                    <div><label style="font-size:8px; font-weight:bold; color:#2563eb;">S/Grit (Cum)</label><input type="number" step="0.001" style="width:100%; font-size:10px; padding:2px;" value="${mItem.cons.sgCons || 0}" oninput="updateMasterCons(${idx}, 'sgCons', this.value)"></div>
+                    <div><label style="font-size:8px; font-weight:bold; color:#d97706;">Mild Steel (Qtl)</label><input type="number" step="0.001" style="width:100%; font-size:10px; padding:2px;" value="${mItem.cons.stCons || 0}" oninput="updateMasterCons(${idx}, 'stCons', this.value)"></div>
+                    <div><label style="font-size:8px; font-weight:bold;">C.C.Block (Nos)</label><input type="number" step="1" style="width:100%; font-size:10px; padding:2px;" value="${mItem.cons.ccCons || 0}" oninput="updateMasterCons(${idx}, 'ccCons', this.value)"></div>
+                    <div><label style="font-size:8px; font-weight:bold; color:#2563eb;">W/Cem (Kg)</label><input type="number" step="0.001" style="width:100%; font-size:10px; padding:2px;" value="${mItem.cons.wcCons || 0}" oninput="updateMasterCons(${idx}, 'wcCons', this.value)"></div>
+                    <div><label style="font-size:8px; font-weight:bold; color:#2563eb;">Putty (Kg)</label><input type="number" step="0.001" style="width:100%; font-size:10px; padding:2px;" value="${mItem.cons.ptCons || 0}" oninput="updateMasterCons(${idx}, 'ptCons', this.value)"></div>
+                  </div>
+                </div>`;
+            });
+            container.innerHTML = html;
+        }
+
+        function addMasterItem() {
+            masterLibrary.push({ id: 'm_item_' + Date.now(), desc: 'नया मास्टर निर्माण कार्य पद', shortName: 'नया मास्टर पद', unit: 'Cum', labourRate: 100, cons: { cemCons: 0, fsCons: 0, lsCons: 0, csCons: 0, bbCons: 0, brkCons: 0, sgCons: 0, stCons: 0, ccCons: 0, wcCons: 0, ptCons: 0 } });
+            renderMasterPage(); populateQuickMasterSelect(); renderMeasurementInputsForm();
+        }
+
+        function removeMasterItem(idx) { masterLibrary.splice(idx, 1); renderMasterPage(); populateQuickMasterSelect(); renderMeasurementInputsForm(); }
+        function updateMasterProp(idx, key, val) { masterLibrary[idx][key] = (key==='labourRate') ? (parseFloat(val)||0) : val; renderMeasurementInputsForm(); }
+        function updateMasterCons(idx, key, val) { masterLibrary[idx].cons[key] = parseFloat(val) || 0; renderMeasurementInputsForm(); }
+
+        function renderMeasurementInputsForm() {
+            var container = document.getElementById('measurement_inputs_container');
+            var html = '';
+
+            if (measurementData.length === 0) {
+                container.innerHTML = `
+                <div style="text-align:center; padding:20px; color:#64748b; font-style:italic;">
+                  माप तालिका में अभी कोई पद नहीं है। नीचे दिए गए बटन <b>"🎯 मास्टर पद से नया जोड़ें"</b> या <b>"➕ खाली पंक्ति जोड़ें"</b> पर क्लिक करके पद जोड़ें।
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center; background:#e2e8f0; padding:10px 14px; border-radius:6px; margin-top:15px; border-left:4px solid #2563eb;">
+                  <span style="font-size:13px; font-weight:bold; color:#1e293b;">नया पद जोड़ने के लिए विकल्प चुनें:</span>
+                  <div style="display:flex; gap:8px;">
+                    <button type="button" class="btn-add" style="background:#8b5cf6; margin-top:0;" onclick="addMeasurementRowFromDropdown()">🎯 मास्टर पद से नया जोड़ें</button>
+                    <button type="button" class="btn-add" style="margin-top:0;" onclick="addMeasurementRow()">➕ खाली पंक्ति जोड़ें</button>
+                  </div>
+                </div>`;
+                updateAllCalculations();
+                return;
+            }
+
+            var defaultSubOptions = ["", "DRAIN", "CARRIAGEWAY", "SIDE WALL", "MAIN WALL", "PARTITION WALL"];
+
+            measurementData.forEach(function(item, iIdx) {
+                var dropdownOptions = `<option value="">-- कस्टम या अन्य पद --</option>`;
+                masterLibrary.forEach(function(m) {
+                    var selected = (item.masterId === m.id) ? 'selected' : '';
+                    dropdownOptions += `<option value="${m.id}" ${selected}>${escapeHtml(m.shortName || m.desc)} (${m.unit})</option>`;
+                });
+
+                var subItemsHtml = '';
+
+                item.subItems.forEach(function(sItem, sIdx) {
+                    var isCustomSub = defaultSubOptions.indexOf(sItem.subDesc) === -1 && sItem.subDesc !== '';
+                    var subSelectOptions = `<option value="">-- (खाली / Blank) --</option>`;
+                    defaultSubOptions.forEach(function(opt) {
+                        if (opt !== "") {
+                            var sel = (sItem.subDesc === opt) ? 'selected' : '';
+                            subSelectOptions += `<option value="${opt}" ${sel}>${opt}</option>`;
+                        }
+                    });
+                    subSelectOptions += `<option value="__custom__" ${isCustomSub ? 'selected' : ''}>कस्टम दर्ज करें (Other)</option>`;
+
+                    var valNo = (sItem.no !== undefined && sItem.no !== '' && !isNaN(sItem.no) ? sItem.no : '');
+                    var valL = (sItem.l !== undefined && sItem.l !== '' && !isNaN(sItem.l) ? sItem.l : '');
+                    var valB = (sItem.b !== undefined && sItem.b !== '' && !isNaN(sItem.b) ? sItem.b : '');
+                    var valH = (sItem.h !== undefined && sItem.h !== '' && !isNaN(sItem.h) ? sItem.h : '');
+                    var valQty = (sItem.qty !== undefined && sItem.qty !== '' && !isNaN(sItem.qty) ? sItem.qty : '');
+
+                    subItemsHtml += `
+                    <div style="display:flex; gap:6px; align-items:center; margin-bottom:6px; flex-wrap:wrap;">
+                      <select style="flex:2; min-width:130px; padding:5px; font-size:12px; border:1px solid #cbd5e1; border-radius:4px;" onchange="handleSubDescChange(${iIdx}, ${sIdx}, this.value)">
+                        ${subSelectOptions}
+                      </select>
+                      ${isCustomSub ? `<input type="text" style="flex:2; min-width:100px; padding:5px; font-size:12px;" value="${escapeHtml(sItem.subDesc)}" placeholder="कस्टम उप-विवरण" oninput="updateSubItem(${iIdx}, ${sIdx}, 'subDesc', this.value)">` : ''}
+                      <input type="number" style="width:45px; padding:5px; font-size:12px;" value="${valNo}" placeholder="No" oninput="updateSubItem(${iIdx}, ${sIdx}, 'no', this.value)">
+                      <input type="number" step="0.01" style="width:55px; padding:5px; font-size:12px;" value="${valL}" placeholder="L" oninput="updateSubItem(${iIdx}, ${sIdx}, 'l', this.value)">
+                      <input type="number" step="0.01" style="width:55px; padding:5px; font-size:12px;" value="${valB}" placeholder="B" oninput="updateSubItem(${iIdx}, ${sIdx}, 'b', this.value)">
+                      <input type="number" step="0.01" style="width:55px; padding:5px; font-size:12px;" value="${valH}" placeholder="H" oninput="updateSubItem(${iIdx}, ${sIdx}, 'h', this.value)">
+                      <input type="number" step="0.01" style="width:65px; padding:5px; font-size:12px; background:#f0fdf4; border-color:#27ae60; font-weight:bold;" value="${valQty}" placeholder="Qty" oninput="updateSubItem(${iIdx}, ${sIdx}, 'qty', this.value)">
+                      <input type="text" style="width:65px; padding:5px; font-size:11px; background:#f8fafc; font-weight:bold; text-align:center;" value="${sItem.unit || ''}" placeholder="Unit" oninput="updateSubItem(${iIdx}, ${sIdx}, 'unit', this.value)">
+                      ${item.subItems.length > 1 ? `<button type="button" class="btn-del" onclick="removeSubItem(${iIdx}, ${sIdx})">✕</button>` : ''}
+                    </div>`;
+                });
+
+                html += `
+                <div style="background:#f8fafc; border:1.5px solid #cbd5e1; padding:10px; border-radius:6px; margin-bottom:12px;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                    <span style="font-weight:bold; font-size:13px; color:#1f4e79;">मद #${iIdx + 1} <span style="color:#27ae60; font-size:11px;">(खाली बॉक्स शून्य 0 माने जाएंगे)</span></span>
+                    <button type="button" class="btn-del" onclick="removeMeasurementItem(${iIdx})">🗑️ मद हटाएँ</button>
+                  </div>
+                  <div class="form-group full-width" style="margin-bottom:8px;">
+                    <label style="color:#6d28d9;">🎯 मास्टर पेज से सेलेक्ट करें:</label>
+                    <select style="border:1.5px solid #8b5cf6; font-weight:bold; color:#4c1d95;" onchange="selectMasterItemForMeasurement(${iIdx}, this.value)">${dropdownOptions}</select>
+                  </div>
+                  <div class="form-grid" style="margin-bottom:8px;">
+                    <div class="form-group full-width"><label>मद विवरण (Description)</label><input type="text" value="${escapeHtml(item.desc)}" oninput="updateItemField(${iIdx}, 'desc', this.value)"></div>
+                    <div class="form-group"><label>संक्षिप्त नाम</label><input type="text" value="${escapeHtml(item.shortName || item.desc)}" oninput="updateItemField(${iIdx}, 'shortName', this.value)"></div>
+                    <div class="form-group"><label>इकाई (Unit)</label><input type="text" value="${escapeHtml(item.unit)}" oninput="updateItemField(${iIdx}, 'unit', this.value)"></div>
+                    <div class="form-group full-width"><label>श्रम दर (Labour Rate ₹ per ${item.unit})</label><input type="number" step="0.1" value="${item.labourRate || 0}" oninput="updateItemField(${iIdx}, 'labourRate', this.value)"></div>
+                  </div>
+
+                  <div style="background:#e2e8f0; padding:4px 8px; font-weight:bold; font-size:11px; margin-bottom:6px; color:#1e293b;">सामग्री खपत गुणांक (Consumption Factors per ${item.unit}):</div>
+                  <div style="display:grid; grid-template-columns: repeat(11, 1fr); gap:4px; margin-bottom:10px;">
+                    <div><label style="font-size:8px; font-weight:bold;">Cement (Bag)</label><input type="number" step="0.001" style="width:100%; font-size:10px; padding:2px;" value="${item.cons.cemCons || 0}" oninput="updateMasterCons(${iIdx}, 'cemCons', this.value)"></div>
+                    <div><label style="font-size:8px; font-weight:bold;">F/Sand (Cum)</label><input type="number" step="0.001" style="width:100%; font-size:10px; padding:2px;" value="${item.cons.fsCons || 0}" oninput="updateMasterCons(${iIdx}, 'fsCons', this.value)"></div>
+                    <div><label style="font-size:8px; font-weight:bold;">L/Sand (Cum)</label><input type="number" step="0.001" style="width:100%; font-size:10px; padding:2px;" value="${item.cons.lsCons || 0}" oninput="updateMasterCons(${iIdx}, 'lsCons', this.value)"></div>
+                    <div><label style="font-size:8px; font-weight:bold; color:#2563eb;">C/Sand (Cum)</label><input type="number" step="0.001" style="width:100%; font-size:10px; padding:2px;" value="${item.cons.csCons || 0}" oninput="updateMasterCons(${iIdx}, 'csCons', this.value)"></div>
+                    <div><label style="font-size:8px; font-weight:bold;">B/Ballast (Cum)</label><input type="number" step="0.001" style="width:100%; font-size:10px; padding:2px;" value="${item.cons.bbCons || 0}" oninput="updateMasterCons(${iIdx}, 'bbCons', this.value)"></div>
+                    <div><label style="font-size:8px; font-weight:bold;">Brick (Nos)</label><input type="number" step="1" style="width:100%; font-size:10px; padding:2px;" value="${item.cons.brkCons || 0}" oninput="updateMasterCons(${iIdx}, 'brkCons', this.value)"></div>
+                    <div><label style="font-size:8px; font-weight:bold; color:#2563eb;">S/Grit (Cum)</label><input type="number" step="0.001" style="width:100%; font-size:10px; padding:2px;" value="${item.cons.sgCons || 0}" oninput="updateMasterCons(${iIdx}, 'sgCons', this.value)"></div>
+                    <div><label style="font-size:8px; font-weight:bold; color:#d97706;">Mild Steel (Qtl)</label><input type="number" step="0.001" style="width:100%; font-size:10px; padding:2px;" value="${item.cons.stCons || 0}" oninput="updateMasterCons(${iIdx}, 'stCons', this.value)"></div>
+                    <div><label style="font-size:8px; font-weight:bold;">C.C.Block (Nos)</label><input type="number" step="1" style="width:100%; font-size:10px; padding:2px;" value="${item.cons.ccCons || 0}" oninput="updateMasterCons(${iIdx}, 'ccCons', this.value)"></div>
+                    <div><label style="font-size:8px; font-weight:bold; color:#2563eb;">W/Cem (Kg)</label><input type="number" step="0.001" style="width:100%; font-size:10px; padding:2px;" value="${item.cons.wcCons || 0}" oninput="updateMasterCons(${iIdx}, 'wcCons', this.value)"></div>
+                    <div><label style="font-size:8px; font-weight:bold; color:#2563eb;">Putty (Kg)</label><input type="number" step="0.001" style="width:100%; font-size:10px; padding:2px;" value="${item.cons.ptCons || 0}" oninput="updateMasterCons(${iIdx}, 'ptCons', this.value)"></div>
+                  </div>
+
+                  <div style="font-weight:bold; font-size:11px; margin-bottom:4px; color:#475569;">माप पंक्तियाँ (No, L, B, H, Qty & Unit):</div>
+                  ${subItemsHtml}
+                  <button type="button" class="btn-add" style="font-size:11px; padding:3px 8px;" onclick="addSubItem(${iIdx})">➕ माप रेखा जोड़ें</button>
+                </div>`;
+            });
+
+            html += `
+            <div style="display:flex; justify-content:space-between; align-items:center; background:#e2e8f0; padding:10px 14px; border-radius:6px; margin-top:15px; border-left:4px solid #2563eb;">
+              <span style="font-size:13px; font-weight:bold; color:#1e293b;">नया पद जोड़ने के लिए यहाँ क्लिक करें:</span>
+              <div style="display:flex; gap:8px;">
+                <button type="button" class="btn-add" style="background:#8b5cf6; margin-top:0;" onclick="addMeasurementRowFromDropdown()">🎯 मास्टर पद से नया जोड़ें</button>
+                <button type="button" class="btn-add" style="margin-top:0;" onclick="addMeasurementRow()">➕ खाली पंक्ति जोड़ें</button>
+              </div>
+            </div>`;
+
+            container.innerHTML = html;
+            updateAllCalculations();
+        }
+
+        function handleSubDescChange(iIdx, sIdx, val) {
+            if (val === '__custom__') {
+                measurementData[iIdx].subItems[sIdx].subDesc = 'अन्य विवरण';
+            } else {
+                measurementData[iIdx].subItems[sIdx].subDesc = val;
+            }
+            renderMeasurementInputsForm();
+        }
+
+        function addMeasurementRowFromDropdown() {
+            var selectElem = document.getElementById('quick_master_select');
+            var masterId = selectElem ? selectElem.value : '';
+            if (masterId) {
+                var found = masterLibrary.find(function(m) { return m.id === masterId; });
+                if (found) {
+                    var newIdx = measurementData.length;
+                    
+                    var initialSubItems = [{ subDesc: '', no: 1, l: 0, b: 0, h: 0, qty: 0, unit: 'rmt' }];
+                    if (found.isCartage19Parent || found.isEarthWorkParent) {
+                        var defaultGross = found.isCartage19Parent ? 10 : 50;
+                        var defaultDed = defaultGross * 0.125;
+                        initialSubItems = [
+                            { subDesc: "Gross Quantity", no: 1, l: defaultGross, b: 0, h: 0, qty: defaultGross, unit: 'cum' },
+                            { subDesc: "Deduct 12.5% as Soil Settlement", no: 1, l: -defaultDed, b: 0, h: 0, qty: -defaultDed, unit: 'cum' }
+                        ];
+                    }
+
+                    measurementData.push({ masterId: found.id, sr: (newIdx + 1).toString(), desc: found.desc, shortName: found.shortName, unit: found.unit, labourRate: found.labourRate || 0, subItems: initialSubItems, cons: Object.assign({}, found.cons) });
+                    renderMeasurementInputsForm();
+
+                    if (found.isClearingGrassParent) { openClearingGrassModal(newIdx); }
+                    else if (found.isBrickworkParent) { openBrickworkModal(newIdx); }
+                    else if (found.isHumeParent) { openHumeModal(newIdx); }
+                    else if (found.isInterlockingParent) { openInterlockingModal(newIdx); }
+                    else if (found.isCCParent) { openCCModal(newIdx); }
+                    else if (found.isHumeNP3Parent) { openHumePipeNP3Modal(newIdx); }
+                    else if (found.isConjunctionParent) { openConjunctionModal(newIdx); }
+                    else if (found.isDismantlingParent) { openDismantlingModal(newIdx); }
+                    else if (found.isMarketRateParent) { openMarketItemsSelectModal(newIdx); }
+                    else if (found.isScrappingParent) { openScrappingModal(newIdx); }
+                    else if (found.isPaintParent) { openPaintModal(newIdx); }
+                    else if (found.isWhiteCementPuttyParent) { openWhiteCementPuttyModal(newIdx); }
+                    else if (found.isCartage19Parent) { openCartageItem19Modal(newIdx); }
+                    else if (found.isCCFloorParent) { openCCFloorModal(newIdx); }
+                    else if (found.isEarthWorkParent) { /* no popup */ }
+                    else if (found.isBOEDismantlingParent) { openBOEDismantlingModal(newIdx); }
+                    else if (found.isBrickSolingParent) { openBrickSolingModal(newIdx); }
+                    else if (found.isPaverDismantlingParent) { openPaverDismantlingModal(newIdx); }
+                    else if (found.isHandpumpParent) { openHandpumpModal(newIdx); }
+                    return;
+                }
+            }
+            addMeasurementRow();
+        }
+
+        function populateQuickMasterSelect() {
+            var selectElem = document.getElementById('quick_master_select');
+            if (!selectElem) return;
+            var html = '<option value="">-- मास्टर लाइब्रेरी से पद सेलेक्ट करें --</option>';
+            masterLibrary.forEach(function(m) { html += `<option value="${m.id}">${escapeHtml(m.shortName || m.desc)} (${m.unit})</option>`; });
+            selectElem.innerHTML = html;
+        }
+
+        function selectMasterItemForMeasurement(iIdx, masterId) {
+            if (!masterId) { measurementData[iIdx].masterId = ''; return; }
+            var found = masterLibrary.find(function(m) { return m.id === masterId; });
+            if (found) {
+                measurementData[iIdx].masterId = found.id; measurementData[iIdx].desc = found.desc; measurementData[iIdx].shortName = found.shortName; measurementData[iIdx].unit = found.unit; measurementData[iIdx].labourRate = found.labourRate || 0; measurementData[iIdx].cons = Object.assign({}, found.cons);
+                
+                if (found.isCartage19Parent || found.isEarthWorkParent) {
+                    var defaultGross = found.isCartage19Parent ? 10 : 50;
+                    var defaultDed = defaultGross * 0.125;
+                    measurementData[iIdx].subItems = [
+                        { subDesc: "Gross Quantity", no: 1, l: defaultGross, b: 0, h: 0, qty: defaultGross, unit: 'cum' },
+                        { subDesc: "Deduct 12.5% as Soil Settlement", no: 1, l: -defaultDed, b: 0, h: 0, qty: -defaultDed, unit: 'cum' }
+                    ];
+                }
+
+                renderMeasurementInputsForm();
+                if (found.isClearingGrassParent) { openClearingGrassModal(iIdx); }
+                else if (found.isBrickworkParent) { openBrickworkModal(iIdx); }
+                else if (found.isHumeParent) { openHumeModal(iIdx); }
+                else if (found.isInterlockingParent) { openInterlockingModal(iIdx); }
+                else if (found.isCCParent) { openCCModal(iIdx); }
+                else if (found.isHumeNP3Parent) { openHumePipeNP3Modal(iIdx); }
+                else if (found.isConjunctionParent) { openConjunctionModal(iIdx); }
+                else if (found.isDismantlingParent) { openDismantlingModal(iIdx); }
+                else if (found.isMarketRateParent) { openMarketItemsSelectModal(iIdx); }
+                else if (found.isScrappingParent) { openScrappingModal(iIdx); }
+                else if (found.isPaintParent) { openPaintModal(iIdx); }
+                else if (found.isWhiteCementPuttyParent) { openWhiteCementPuttyModal(iIdx); }
+                else if (found.isCartage19Parent) { openCartageItem19Modal(iIdx); }
+                else if (found.isCCFloorParent) { openCCFloorModal(iIdx); }
+                else if (found.isEarthWorkParent) { /* no popup */ }
+                else if (found.isBOEDismantlingParent) { openBOEDismantlingModal(iIdx); }
+                else if (found.isBrickSolingParent) { openBrickSolingModal(iIdx); }
+                else if (found.isPaverDismantlingParent) { openPaverDismantlingModal(iIdx); }
+                else if (found.isHandpumpParent) { openHandpumpModal(iIdx); }
+            }
+        }
+
+        function openClearingGrassModal(iIdx) {
+            activeClearingGrassIndex = iIdx;
+            document.getElementById('clearingGrassModal').style.display = 'flex';
+        }
+
+        function closeClearingGrassModal() {
+            document.getElementById('clearingGrassModal').style.display = 'none';
+        }
+
+        function applyClearingGrassCalculation() {
+            var sqmVal = parseFloat(document.getElementById('pop_clearing_sqm').value) || 1000;
+            if (activeClearingGrassIndex >= 0 && activeClearingGrassIndex < measurementData.length) {
+                measurementData[activeClearingGrassIndex].desc = "Clearing grass and removal of rubbish up to a distance of 30 m outside the periphery of the area as per Technical Specification Clause 201.";
+                measurementData[activeClearingGrassIndex].shortName = "Clearing grass & rubbish";
+                measurementData[activeClearingGrassIndex].unit = "Sqm";
+                measurementData[activeClearingGrassIndex].labourRate = 1.30;
+                measurementData[activeClearingGrassIndex].subItems = [{
+                    subDesc: "Area " + sqmVal + " Sqm",
+                    no: 1,
+                    l: sqmVal,
+                    b: 0,
+                    h: 0,
+                    qty: sqmVal,
+                    unit: 'sqmt'
+                }];
+                renderMeasurementInputsForm();
+            }
+            closeClearingGrassModal();
+        }
+
+        function openBrickworkModal(iIdx) { activeBrickworkIndex = iIdx; document.getElementById('brickworkModal').style.display = 'flex'; }
+        function closeBrickworkModal() { document.getElementById('brickworkModal').style.display = 'none'; }
+        function applyBrickworkSubCategory(subTitle, lRate, cemVal, fsVal) {
+            if (activeBrickworkIndex >= 0 && activeBrickworkIndex < measurementData.length) {
+                var fullDesc = "Class 150 sub class A brick in cement fine sand mortar - " + subTitle + " as per specification.";
+                measurementData[activeBrickworkIndex].desc = fullDesc;
+                measurementData[activeBrickworkIndex].shortName = "B/Work " + subTitle;
+                measurementData[activeBrickworkIndex].unit = "Cum";
+                measurementData[activeBrickworkIndex].labourRate = parseFloat(lRate);
+                measurementData[activeBrickworkIndex].cons.cemCons = parseFloat(cemVal);
+                measurementData[activeBrickworkIndex].cons.fsCons = parseFloat(fsVal);
+                measurementData[activeBrickworkIndex].cons.brkCons = 460;
+                renderMeasurementInputsForm();
+            }
+            closeBrickworkModal();
+        }
+
+        function openHumeModal(iIdx) { activeHumeItemIndex = iIdx; document.getElementById('humePipeModal').style.display = 'flex'; }
+        function closeHumeModal() { document.getElementById('humePipeModal').style.display = 'none'; }
+        function applyHumePipeSubCategory(catCode, subTitle, rate) {
+            if (activeHumeItemIndex >= 0 && activeHumeItemIndex < measurementData.length) {
+                var fullDesc = "Removing all types of Hume pipes and stacking within a lead of 1000 m including earthwork and dismantling of masonry works as per Technical Specification Clause 202 - " + subTitle;
+                measurementData[activeHumeItemIndex].desc = fullDesc;
+                measurementData[activeHumeItemIndex].shortName = "Removing Hume pipe " + subTitle;
+                measurementData[activeHumeItemIndex].unit = "M";
+                measurementData[activeHumeItemIndex].labourRate = parseFloat(rate);
+                renderMeasurementInputsForm();
+            }
+            closeHumeModal();
+        }
+
+        function openInterlockingModal(iIdx) { activeInterlockingItemIndex = iIdx; document.getElementById('interlockingModal').style.display = 'flex'; }
+        function closeInterlockingModal() { document.getElementById('interlockingModal').style.display = 'none'; }
+        function applyInterlockingSubCategory(typeCode, subTitle, tileRate, ccConsVal) {
+            if (activeInterlockingItemIndex >= 0 && activeInterlockingItemIndex < measurementData.length) {
+                var fullDesc = "Interlocking concrete pavement block 80mm soling work as per specification - " + subTitle;
+                measurementData[activeInterlockingItemIndex].desc = fullDesc;
+                measurementData[activeInterlockingItemIndex].shortName = "Interlocking Block (" + typeCode + ")";
+                measurementData[activeInterlockingItemIndex].unit = "Sqm";
+                measurementData[activeInterlockingItemIndex].labourRate = 72.00;
+                measurementData[activeInterlockingItemIndex].cons.ccCons = parseInt(ccConsVal) || 35;
+                activeInterlockingRate = parseFloat(tileRate) || 18.00;
+                renderMeasurementInputsForm();
+            }
+            closeInterlockingModal();
+        }
+
+        function openCCModal(iIdx) { activeCCItemIndex = iIdx; document.getElementById('ccGradingModal').style.display = 'flex'; }
+        function closeCCModal() { document.getElementById('ccGradingModal').style.display = 'none'; }
+        function applyCCSubCategory(gradeLabel, cemVal, csVal, sgVal) {
+            if (activeCCItemIndex >= 0 && activeCCItemIndex < measurementData.length) {
+                var fullDesc = "Cement Concrete with approved 2 cm gauge stone grit, approved coarse sand and cement - " + gradeLabel + " including supply of materials, labour and T&P etc. required for proper completion of the work.";
+                measurementData[activeCCItemIndex].desc = fullDesc;
+                measurementData[activeCCItemIndex].shortName = "CC " + gradeLabel;
+                measurementData[activeCCItemIndex].unit = "Cum";
+                measurementData[activeCCItemIndex].labourRate = 882.00;
+                measurementData[activeCCItemIndex].cons.cemCons = parseFloat(cemVal) || 6.66;
+                measurementData[activeCCItemIndex].cons.csCons = parseFloat(csVal) || 0.45;
+                measurementData[activeCCItemIndex].cons.sgCons = parseFloat(sgVal) || 0.90;
+                renderMeasurementInputsForm();
+            }
+            closeCCModal();
+        }
+
+        function openHumePipeNP3Modal(iIdx) { activeHumeNP3Index = iIdx; document.getElementById('humePipeNP3Modal').style.display = 'flex'; }
+        function closeHumePipeNP3Modal() { document.getElementById('humePipeNP3Modal').style.display = 'none'; }
+        function applyHumePipeNP3SubCategory(diaMm, diaInch, pRate, layingRateLessCP) {
+            if (activeHumeNP3Index >= 0 && activeHumeNP3Index < measurementData.length) {
+                var fullDesc = "Providing and supplying R.C.C. Hume Pipe, NP-3 Class (Spigot & Socket Joint), conforming to IS: 458 - " + diaMm + " mm (" + diaInch + ") Dia, manufactured with machine-mixed cement concrete, reinforced with high tensile steel reinforcement, complete in all respects.";
+                measurementData[activeHumeNP3Index].desc = fullDesc;
+                measurementData[activeHumeNP3Index].shortName = "RCC Hume Pipe NP-3 " + diaMm + "mm (" + diaInch + ")";
+                measurementData[activeHumeNP3Index].unit = "RM";
+                measurementData[activeHumeNP3Index].labourRate = 0;
+                measurementData[activeHumeNP3Index].pipeRate = parseFloat(pRate);
+                measurementData[activeHumeNP3Index].pipeDiaMm = parseInt(diaMm);
+                measurementData[activeHumeNP3Index].pipeDiaInch = diaInch;
+                measurementData[activeHumeNP3Index].layingRatePerPipe = parseFloat(layingRateLessCP);
+                renderMeasurementInputsForm();
+            }
+            closeHumePipeNP3Modal();
+        }
+
+        function openConjunctionModal(iIdx) { activeConjunctionIndex = iIdx; document.getElementById('conjunctionModal').style.display = 'flex'; }
+        function closeConjunctionModal() { document.getElementById('conjunctionModal').style.display = 'none'; }
+        function applyConjunctionJoints() {
+            var roadLen = parseFloat(document.getElementById('pop_road_length').value) || 0;
+            var roadWid = parseFloat(document.getElementById('pop_road_width').value) || 0;
+            if (activeConjunctionIndex >= 0 && activeConjunctionIndex < measurementData.length && roadLen > 0) {
+                var numberOfJoints = Math.ceil(roadLen / 4.5);
+                measurementData[activeConjunctionIndex].subItems = [{
+                    subDesc: "Road Length " + roadLen + "m / 4.5m interval = " + numberOfJoints + " joints x " + roadWid + "m width",
+                    no: numberOfJoints,
+                    l: roadWid,
+                    b: 0,
+                    h: 0,
+                    qty: numberOfJoints * roadWid,
+                    unit: 'rmt'
+                }];
+                measurementData[activeConjunctionIndex].unit = "RMT";
+                measurementData[activeConjunctionIndex].labourRate = 25.00;
+                renderMeasurementInputsForm();
+            }
+            closeConjunctionModal();
+        }
+
+        function openDismantlingModal(iIdx) { activeDismantlingIndex = iIdx; document.getElementById('dismantlingModal').style.display = 'flex'; }
+        function closeDismantlingModal() { document.getElementById('dismantlingModal').style.display = 'none'; }
+        function applyDismantlingRecovery() {
+            var recPct = parseFloat(document.getElementById('pop_brick_recovery_pct').value) || 50;
+            if (activeDismantlingIndex >= 0 && activeDismantlingIndex < measurementData.length) {
+                var recoveredBricksPerCum = Math.round(460 * (recPct / 100));
+                measurementData[activeDismantlingIndex].desc = "Dismantling brick work or stone work in lime or cement mortar including stacking of materials within 60 METERS - (" + recPct + "% Brick Recovery = " + recoveredBricksPerCum + " Bricks Credit/Cum)";
+                measurementData[activeDismantlingIndex].shortName = "Dismantling B/Work (" + recPct + "% Rec)";
+                measurementData[activeDismantlingIndex].unit = "Cum";
+                measurementData[activeDismantlingIndex].labourRate = 403.20;
+                measurementData[activeDismantlingIndex].cons.brkCons = -recoveredBricksPerCum;
+                renderMeasurementInputsForm();
+            }
+            closeDismantlingModal();
+        }
+
+        function openMarketItemsSelectModal(iIdx) {
+            activeMarketRateItemIndex = iIdx;
+            var container = document.getElementById('market_items_checkbox_container');
+            var html = '';
+            marketRateCatalog.forEach(function(item, idx) {
+                html += `
+                <label style="display:flex; align-items:center; gap:10px; background:#f1f5f9; padding:8px 12px; border-radius:5px; cursor:pointer; font-size:13px;">
+                  <input type="checkbox" class="chk-market-item" value="${idx}" style="width:16px; height:16px;">
+                  <span><strong>${item.name}</strong> - मूल दर: ₹${item.rate} / ${item.unit} ${item.gstP > 0 ? '(' + item.gstP + '% GST)' : '(0% GST)'}</span>
+                </label>`;
+            });
+            container.innerHTML = html;
+            document.getElementById('marketItemsSelectModal').style.display = 'flex';
+        }
+
+        function closeMarketItemsSelectModal() {
+            document.getElementById('marketItemsSelectModal').style.display = 'none';
+        }
+
+        function proceedToMarketItemsQtyStep() {
+            var checkboxes = document.querySelectorAll('.chk-market-item:checked');
+            if (checkboxes.length === 0) {
+                alert('कृपया कम से कम एक आइटम का चयन करें!');
+                return;
+            }
+
+            closeMarketItemsSelectModal();
+            var qtyContainer = document.getElementById('market_items_qty_container');
+            var html = '';
+
+            checkboxes.forEach(function(chk) {
+                var idx = parseInt(chk.value);
+                var catItem = marketRateCatalog[idx];
+                html += `
+                <div style="background:#f8fafc; border:1px solid #2563eb; padding:10px; border-radius:6px;" data-cat-index="${idx}">
+                  <div style="font-weight:bold; font-size:13px; color:#1f4e79; margin-bottom:6px;">${catItem.name} (${catItem.unit})</div>
+                  <div style="display:flex; gap:10px; align-items:center; margin-bottom:6px;">
+                    <label style="font-size:12px; min-width:110px;">मात्रा (Qty):</label>
+                    <input type="number" class="inp-market-qty" step="0.01" value="1" style="flex:1; padding:5px; font-weight:bold; border:1px solid #cbd5e1; border-radius:4px;">
+                  </div>
+                  <div style="display:flex; gap:10px; align-items:center;">
+                    <label style="font-size:12px; min-width:110px;">दर (Rate ₹):</label>
+                    <input type="number" class="inp-market-rate" step="0.01" value="${catItem.rate}" style="flex:1; padding:5px; font-weight:bold; border:1px solid #2563eb; border-radius:4px; color:#1f4e79;">
+                  </div>
+                </div>`;
+            });
+
+            qtyContainer.innerHTML = html;
+            document.getElementById('marketItemsQtyModal').style.display = 'flex';
+        }
+
+        function closeMarketItemsQtyModal() {
+            document.getElementById('marketItemsQtyModal').style.display = 'none';
+        }
+
+        function applyMarketRateItemsToMeasurement() {
+            var qtyBoxes = document.querySelectorAll('#market_items_qty_container > div');
+            if (qtyBoxes.length === 0) return;
+
+            if (activeMarketRateItemIndex >= 0 && activeMarketRateItemIndex < measurementData.length) {
+                measurementData.splice(activeMarketRateItemIndex, 1);
+            }
+
+            qtyBoxes.forEach(function(box) {
+                var catIdx = parseInt(box.getAttribute('data-cat-index'));
+                var qtyInput = box.querySelector('.inp-market-qty');
+                var rateInput = box.querySelector('.inp-market-rate');
+                var qtyVal = parseFloat(qtyInput ? qtyInput.value : 1) || 1;
+                var rateVal = parseFloat(rateInput ? rateInput.value : marketRateCatalog[catIdx].rate) || 0;
+                var catItem = marketRateCatalog[catIdx];
+
+                measurementData.push({
+                    masterId: 'm_item_14',
+                    isMarketRateItem: true,
+                    desc: catItem.name,
+                    shortName: catItem.name.replace(' (As per Market Rate)', ''),
+                    unit: catItem.unit,
+                    labourRate: 0,
+                    marketRateValue: rateVal,
+                    itemGstPct: catItem.gstP || 0,
+                    subItems: [{
+                        subDesc: '',
+                        no: qtyVal,
+                        l: 1,
+                        b: 0,
+                        h: 0,
+                        qty: qtyVal,
+                        unit: catItem.unit
+                    }],
+                    cons: { cemCons: 0, fsCons: 0, lsCons: 0, csCons: 0, bbCons: 0, brkCons: 0, sgCons: 0, stCons: 0, ccCons: 0, wcCons: 0, ptCons: 0 }
+                });
+            });
+
+            closeMarketItemsQtyModal();
+            renderMeasurementInputsForm();
+        }
+
+        function openCartageItem19Modal(iIdx) {
+            activeCartageItem19Index = iIdx;
+            document.getElementById('cartageItem19Modal').style.display = 'flex';
+        }
+
+        function closeCartageItem19Modal() {
+            document.getElementById('cartageItem19Modal').style.display = 'none';
+        }
+
+        function applyCartageItem19Calculation() {
+            var kmsVal = parseInt(document.getElementById('pop_cartage_kms').value) || 5;
+            var roadType = document.getElementById('pop_cartage_road_type').value;
+
+            var baseRate = getCartageRateForKm(kmsVal);
+            var finalRate = baseRate;
+
+            var descText = "Cartage of Ballast, Kankar, Coal, Grit or Sand etc., including loading and unloading but excluding stacking for distance " + kmsVal + " km (" + (roadType === 'kachcha' ? 'Kachcha Road' : 'Pucca Road') + ")";
+
+            if (roadType === 'kachcha') {
+                var rateWithoutLoadingUnloading = baseRate - (35.00 + 18.00);
+                if (rateWithoutLoadingUnloading < 0) rateWithoutLoadingUnloading = 0;
+                finalRate = rateWithoutLoadingUnloading + (rateWithoutLoadingUnloading * (1/3)) + 35.00 + 18.00;
+                finalRate = Math.round(finalRate * 100) / 100;
+            }
+
+            if (activeCartageItem19Index >= 0 && activeCartageItem19Index < measurementData.length) {
+                var initialGross = 10;
+                var deductionQty = initialGross * 0.125;
+
+                measurementData[activeCartageItem19Index].desc = descText + " (12.5% Soil Settlement Deduction Applied)";
+                measurementData[activeCartageItem19Index].shortName = "Cartage (" + kmsVal + " km)";
+                measurementData[activeCartageItem19Index].unit = "Cum";
+                measurementData[activeCartageItem19Index].labourRate = 0; 
+                measurementData[activeCartageItem19Index].cartageMaterialRate = finalRate; 
+                measurementData[activeCartageItem19Index].subItems = [
+                    { subDesc: "Gross Quantity", no: 1, l: initialGross, b: 0, h: 0, qty: initialGross, unit: 'cum' },
+                    { subDesc: "Deduct 12.5% as Soil Settlement", no: 1, l: -deductionQty, b: 0, h: 0, qty: -deductionQty, unit: 'cum' }
+                ];
+                renderMeasurementInputsForm();
+            }
+            closeCartageItem19Modal();
+        }
+
+        function openCCFloorModal(iIdx) {
+            activeCCFloorIndex = iIdx;
+            document.getElementById('ccFloorModal').style.display = 'flex';
+        }
+
+        function closeCCFloorModal() {
+            document.getElementById('ccFloorModal').style.display = 'none';
+        }
+
+        function applyCCFloorCalculation() {
+            var sqmVal = parseFloat(document.getElementById('pop_ccfloor_sqm').value) || 50;
+            if (activeCCFloorIndex >= 0 && activeCCFloorIndex < measurementData.length) {
+                measurementData[activeCCFloorIndex].desc = "25mm thik P. Cement concrete floors with 1:1.5:3 cement c./sand & 20mm S/grit as si no- 601A";
+                measurementData[activeCCFloorIndex].shortName = "25mm thik CC Floor (1:1.5:3)";
+                measurementData[activeCCFloorIndex].unit = "Sqm";
+                measurementData[activeCCFloorIndex].labourRate = 63.00;
+                measurementData[activeCCFloorIndex].cons = { cemCons: 0.025, fsCons: 0, lsCons: 0, csCons: 0.012, bbCons: 0, brkCons: 0, sgCons: 0.023, stCons: 0, ccCons: 0, wcCons: 0, ptCons: 0 };
+                measurementData[activeCCFloorIndex].subItems = [{
+                    subDesc: "Floor Area",
+                    no: 1,
+                    l: sqmVal,
+                    b: 0,
+                    h: 0,
+                    qty: sqmVal,
+                    unit: 'sqmt'
+                }];
+                renderMeasurementInputsForm();
+            }
+            closeCCFloorModal();
+        }
+
+        function openEarthWorkModal(iIdx) {
+            activeEarthWorkIndex = iIdx;
+            document.getElementById('earthWorkModal').style.display = 'flex';
+        }
+
+        function closeEarthWorkModal() {
+            document.getElementById('earthWorkModal').style.display = 'none';
+        }
+
+        function applyEarthWorkCalculation() {
+            if (activeEarthWorkIndex >= 0 && activeEarthWorkIndex < measurementData.length) {
+                var initialGross = 50;
+                var deductionQty = initialGross * 0.125;
+
+                measurementData[activeEarthWorkIndex].desc = "Earth work in cutting or in embankment in ordinary soil excavation to be in the form of regular pits not exceeding 1/2 meter in depth and earth work in embankment to be in 20cm layers, including ramming and dressing the surface to required levels and slopes and also including 1.5m lift and 30m lead. The earth form cutting to be used in making embankent or to be deposited as spoil banks within 30m distance in directed by the E/I.";
+                measurementData[activeEarthWorkIndex].shortName = "Earth work in cutting/embankment";
+                measurementData[activeEarthWorkIndex].unit = "Cum";
+                measurementData[activeEarthWorkIndex].labourRate = 95.00;
+                measurementData[activeEarthWorkIndex].subItems = [
+                    { subDesc: "Gross Earth Work", no: 1, l: initialGross, b: 0, h: 0, qty: initialGross, unit: 'cum' },
+                    { subDesc: "Deduct 12.5% as Soil Settlement", no: 1, l: -deductionQty, b: 0, h: 0, qty: -deductionQty, unit: 'cum' }
+                ];
+                renderMeasurementInputsForm();
+            }
+            closeEarthWorkModal();
+        }
+
+        function openBOEDismantlingModal(iIdx) {
+            activeBOEDismantlingIndex = iIdx;
+            document.getElementById('boeDismantlingModal').style.display = 'flex';
+        }
+
+        function closeBOEDismantlingModal() {
+            document.getElementById('boeDismantlingModal').style.display = 'none';
+        }
+
+        function applyBOEDismantlingCalculation() {
+            var sqmVal = parseFloat(document.getElementById('pop_boq_dism_sqm').value) || 50;
+            var recPct = parseFloat(document.getElementById('pop_boq_dism_recovery').value) || 50;
+            if (activeBOEDismantlingIndex >= 0 && activeBOEDismantlingIndex < measurementData.length) {
+                var recoveredBricksPerSqm = Math.round(57 * (recPct / 100) * 10) / 10;
+                measurementData[activeBOEDismantlingIndex].desc = "Dismantling of existing Brick on Edge (B.O.E.) soling, including lifting/removing the bricks and stacking serviceable material as directed and disposal of unserviceable - (" + recPct + "% Brick Recovery = " + recoveredBricksPerSqm + " Bricks Credit/Sqm)";
+                measurementData[activeBOEDismantlingIndex].shortName = "Dismantling B.O.E. (" + recPct + "% Rec)";
+                measurementData[activeBOEDismantlingIndex].unit = "Sqm";
+                measurementData[activeBOEDismantlingIndex].labourRate = 10.00;
+                measurementData[activeBOEDismantlingIndex].cons.brkCons = -recoveredBricksPerSqm;
+                measurementData[activeBOEDismantlingIndex].subItems = [{
+                    subDesc: "Soling Area",
+                    no: 1,
+                    l: sqmVal,
+                    b: 0,
+                    h: 0,
+                    qty: sqmVal,
+                    unit: 'sqmt'
+                }];
+                renderMeasurementInputsForm();
+            }
+            closeBOEDismantlingModal();
+        }
+
+        function openBrickSolingModal(iIdx) {
+            activeBrickSolingIndex = iIdx;
+            document.getElementById('brickSolingModal').style.display = 'flex';
+        }
+
+        function closeBrickSolingModal() {
+            document.getElementById('brickSolingModal').style.display = 'none';
+        }
+
+        function applyBrickSolingCalculation() {
+            var sqmVal = parseFloat(document.getElementById('pop_brick_soling_sqm').value) || 50;
+            if (activeBrickSolingIndex >= 0 && activeBrickSolingIndex < measurementData.length) {
+                measurementData[activeBrickSolingIndex].desc = "Brick soling with straight over-burnt bricks/1st class bricks laid flat and on edge (B.O.E.) including preparation of sub-grade, supply of bricks, filling joints with local earth & sand";
+                measurementData[activeBrickSolingIndex].shortName = "Brick Soling on Edge (B.O.E.)";
+                measurementData[activeBrickSolingIndex].unit = "Sqm";
+                measurementData[activeBrickSolingIndex].labourRate = 77.00;
+                measurementData[activeBrickSolingIndex].cons = { cemCons: 0, fsCons: 0, lsCons: 0, csCons: 0, bbCons: 0, brkCons: 57, sgCons: 0, stCons: 0, ccCons: 0, wcCons: 0, ptCons: 0 };
+                measurementData[activeBrickSolingIndex].subItems = [{
+                    subDesc: "Soling Area",
+                    no: 1,
+                    l: sqmVal,
+                    b: 0,
+                    h: 0,
+                    qty: sqmVal,
+                    unit: 'sqmt'
+                }];
+                renderMeasurementInputsForm();
+            }
+            closeBrickSolingModal();
+        }
+
+        function openPaverDismantlingModal(iIdx) {
+            activePaverDismantlingIndex = iIdx;
+            document.getElementById('paverDismantlingModal').style.display = 'flex';
+        }
+
+        function closePaverDismantlingModal() {
+            document.getElementById('paverDismantlingModal').style.display = 'none';
+        }
+
+        function applyPaverDismantlingCalculation() {
+            var sqmVal = parseFloat(document.getElementById('pop_paver_dism_sqm').value) || 50;
+            var recPct = parseFloat(document.getElementById('pop_paver_dism_recovery').value) || 50;
+            if (activePaverDismantlingIndex >= 0 && activePaverDismantlingIndex < measurementData.length) {
+                var recoveredBlocksPerSqm = Math.round(33 * (recPct / 100) * 10) / 10;
+                measurementData[activePaverDismantlingIndex].desc = "Dismantling of existing interlocking concrete paver blocks, carefully lifting, stacking serviceable blocks & disposal of unserviceable - (" + recPct + "% Recovery = " + recoveredBlocksPerSqm + " CC Blocks Credit/Sqm)";
+                measurementData[activePaverDismantlingIndex].shortName = "Dismantling Paver Blocks (" + recPct + "% Rec)";
+                measurementData[activePaverDismantlingIndex].unit = "Sqm";
+                measurementData[activePaverDismantlingIndex].labourRate = 10.00;
+                measurementData[activePaverDismantlingIndex].cons.ccCons = -recoveredBlocksPerSqm;
+                measurementData[activePaverDismantlingIndex].subItems = [{
+                    subDesc: "Pavement Area",
+                    no: 1,
+                    l: sqmVal,
+                    b: 0,
+                    h: 0,
+                    qty: sqmVal,
+                    unit: 'sqmt'
+                }];
+                renderMeasurementInputsForm();
+            }
+            closePaverDismantlingModal();
+        }
+
+        function openHandpumpModal(iIdx) {
+            activeHandpumpIndex = iIdx;
+            var container = document.getElementById('handpump_items_container');
+            var html = '';
+            handpumpCatalog.forEach(function(item, idx) {
+                html += `
+                <div style="background:#f1f5f9; padding:8px 12px; border-radius:5px; border:1px solid #cbd5e1; margin-bottom:6px;" data-hp-catalog-idx="${idx}">
+                  <label style="display:flex; align-items:center; gap:10px; cursor:pointer; font-size:12px; margin-bottom:4px;">
+                    <input type="checkbox" class="chk-hp-item" value="${idx}" checked style="width:15px; height:15px;">
+                    <span><strong>${item.desc}</strong> — <span style="color:#2563eb; font-weight:bold;">₹${item.rate} / ${item.unit}</span> (${item.type.toUpperCase()}${item.gstP > 0 ? ', ' + item.gstP + '% GST' : ''})</span>
+                  </label>
+                  <div style="display:flex; align-items:center; gap:10px; padding-left:25px;">
+                    <span style="font-size:11px; color:#475569;">मात्रा (Qty):</span>
+                    <input type="number" step="0.01" class="inp-hp-qty" value="${item.defaultQty}" style="width:90px; padding:3px 6px; font-size:12px; border:1px solid #cbd5e1; border-radius:4px; font-weight:bold;">
+                  </div>
+                </div>`;
+            });
+            container.innerHTML = html;
+            document.getElementById('handpumpModal').style.display = 'flex';
+        }
+
+        function closeHandpumpModal() {
+            document.getElementById('handpumpModal').style.display = 'none';
+        }
+
+        function applyHandpumpSubItemsToMeasurement() {
+            var selectedCards = document.querySelectorAll('#handpump_items_container > div');
+            if (selectedCards.length === 0) return;
+
+            if (activeHandpumpIndex >= 0 && activeHandpumpIndex < measurementData.length) {
+                measurementData.splice(activeHandpumpIndex, 1);
+            }
+
+            selectedCards.forEach(function(card) {
+                var chk = card.querySelector('.chk-hp-item');
+                if (chk && chk.checked) {
+                    var catIdx = parseInt(chk.value);
+                    var catItem = handpumpCatalog[catIdx];
+                    var qtyInput = card.querySelector('.inp-hp-qty');
+                    var qtyVal = parseFloat(qtyInput ? qtyInput.value : catItem.defaultQty) || catItem.defaultQty;
+
+                    if (catItem.type === 'material') {
+                        measurementData.push({
+                            masterId: 'm_item_21_mat',
+                            isHandpumpSubItem: true,
+                            subItemType: 'material',
+                            desc: catItem.desc,
+                            shortName: catItem.desc.substring(0, 30),
+                            unit: catItem.unit,
+                            labourRate: 0,
+                            marketRateValue: catItem.rate,
+                            itemGstPct: catItem.gstP,
+                            subItems: [{ subDesc: '', no: qtyVal, l: 1, b: 0, h: 0, qty: qtyVal, unit: catItem.unit }],
+                            cons: { cemCons: 0, fsCons: 0, lsCons: 0, csCons: 0, bbCons: 0, brkCons: 0, sgCons: 0, stCons: 0, ccCons: 0, wcCons: 0, ptCons: 0 }
+                        });
+                    } else {
+                        measurementData.push({
+                            masterId: 'm_item_21_lab',
+                            isHandpumpSubItem: true,
+                            subItemType: 'labour',
+                            desc: catItem.desc,
+                            shortName: catItem.desc.substring(0, 30),
+                            unit: catItem.unit,
+                            labourRate: catItem.rate,
+                            subItems: [{ subDesc: '', no: qtyVal, l: 1, b: 0, h: 0, qty: qtyVal, unit: catItem.unit }],
+                            cons: { cemCons: 0, fsCons: 0, lsCons: 0, csCons: 0, bbCons: 0, brkCons: 0, sgCons: 0, stCons: 0, ccCons: 0, wcCons: 0, ptCons: 0 }
+                        });
+                    }
+                }
+            });
+
+            closeHandpumpModal();
+            renderMeasurementInputsForm();
+        }
+
+        function openScrappingModal(iIdx) {
+            activeScrappingIndex = iIdx;
+            document.getElementById('scrappingModal').style.display = 'flex';
+        }
+
+        function closeScrappingModal() {
+            document.getElementById('scrappingModal').style.display = 'none';
+        }
+
+        function applyScrappingCategory(subTypeLabel, lRate) {
+            if (activeScrappingIndex >= 0 && activeScrappingIndex < measurementData.length) {
+                measurementData[activeScrappingIndex].desc = "Scrapping old painted surface including disposal of all scraped/removed painted material at a lead of 30 mtr, complete as required - (" + subTypeLabel + ")";
+                measurementData[activeScrappingIndex].shortName = "Scrapping Paint (" + subTypeLabel + ")";
+                measurementData[activeScrappingIndex].unit = "Sqm";
+                measurementData[activeScrappingIndex].labourRate = parseFloat(lRate);
+                renderMeasurementInputsForm();
+            }
+            closeScrappingModal();
+        }
+
+        function openPaintModal(iIdx) {
+            activePaintIndex = iIdx;
+            document.getElementById('paintModal').style.display = 'flex';
+        }
+
+        function closePaintModal() {
+            document.getElementById('paintModal').style.display = 'none';
+        }
+
+        function applyPaintCategory(optType, lRate, matRate) {
+            if (activePaintIndex >= 0 && activePaintIndex < measurementData.length) {
+                if (optType === 'overall') {
+                    measurementData[activePaintIndex].desc = "Finishing walls with water proof cement paint of approved make and quality on new work with two coat (Overall Rate complete work in Material Section)";
+                    measurementData[activePaintIndex].shortName = "Waterproof Cement Paint (Overall)";
+                    measurementData[activePaintIndex].unit = "Sqm";
+                    measurementData[activePaintIndex].labourRate = 0;
+                    measurementData[activePaintIndex].paintMaterialRate = parseFloat(lRate);
+                } else {
+                    measurementData[activePaintIndex].desc = "Finishing walls with water proof cement paint of approved make and quality on new work with two coat (Labour Rate + Material Split)";
+                    measurementData[activePaintIndex].shortName = "Waterproof Cement Paint (Split)";
+                    measurementData[activePaintIndex].unit = "Sqm";
+                    measurementData[activePaintIndex].labourRate = parseFloat(lRate);
+                    measurementData[activePaintIndex].paintMaterialRate = parseFloat(matRate);
+                }
+                renderMeasurementInputsForm();
+            }
+            closePaintModal();
+        }
+
+        function openWhiteCementPuttyModal(iIdx) {
+            activeWhiteCementPuttyIndex = iIdx;
+            document.getElementById('whiteCementPuttyModal').style.display = 'flex';
+        }
+
+        function closeWhiteCementPuttyModal() {
+            document.getElementById('whiteCementPuttyModal').style.display = 'none';
+        }
+
+        function applyWhiteCementPuttyCategory(optType, lRate, wcConsVal, ptConsVal) {
+            if (activeWhiteCementPuttyIndex >= 0 && activeWhiteCementPuttyIndex < measurementData.length) {
+                if (optType === 'overall') {
+                    measurementData[activeWhiteCementPuttyIndex].desc = "Applying one coat of white cement over new surface including rubbing with sand paper complete (Overall Rate in Material Section)";
+                    measurementData[activeWhiteCementPuttyIndex].shortName = "White Cement & Putty (Overall)";
+                    measurementData[activeWhiteCementPuttyIndex].unit = "Sqm";
+                    measurementData[activeWhiteCementPuttyIndex].labourRate = 0;
+                    measurementData[activeWhiteCementPuttyIndex].overallMaterialRate = 36.00;
+                    measurementData[activeWhiteCementPuttyIndex].cons.wcCons = 0;
+                    measurementData[activeWhiteCementPuttyIndex].cons.ptCons = 0;
+                } else {
+                    measurementData[activeWhiteCementPuttyIndex].desc = "Applying one coat of white cement over new surface including rubbing with sand paper complete (Consumption Base)";
+                    measurementData[activeWhiteCementPuttyIndex].shortName = "White Cement & Putty (Consumption)";
+                    measurementData[activeWhiteCementPuttyIndex].unit = "Sqm";
+                    measurementData[activeWhiteCementPuttyIndex].labourRate = parseFloat(lRate);
+                    measurementData[activeWhiteCementPuttyIndex].overallMaterialRate = 0;
+                    measurementData[activeWhiteCementPuttyIndex].cons.wcCons = parseFloat(wcConsVal);
+                    measurementData[activeWhiteCementPuttyIndex].cons.ptCons = parseFloat(ptConsVal);
+                }
+                renderMeasurementInputsForm();
+            }
+            closeWhiteCementPuttyModal();
+        }
+
+        function addMeasurementRow() { 
+            measurementData.push({ masterId: '', sr: (measurementData.length + 1).toString(), desc: 'नया कार्य पद', shortName: 'नया कार्य पद', unit: 'Cum', labourRate: 0, subItems: [{ subDesc: '', no: 1, l: 0, b: 0, h: 0, qty: 0, unit: 'rmt' }], cons: { cemCons: 0, fsCons: 0, lsCons: 0, csCons: 0, bbCons: 0, brkCons: 0, sgCons: 0, stCons: 0, ccCons: 0, wcCons: 0, ptCons: 0 } }); 
+            renderMeasurementInputsForm(); 
+        }
+
+        function removeMeasurementItem(index) { measurementData.splice(index, 1); renderMeasurementInputsForm(); }
+        function addSubItem(iIdx) { 
+            var item = measurementData[iIdx];
+            var isDeductionItem = (item.masterId === 'm_item_20' || item.isCartage19Parent || item.masterId === 'm_item_23' || item.isEarthWorkParent);
+            if (isDeductionItem && item.subItems.length >= 2) {
+                item.subItems.splice(item.subItems.length - 1, 0, { subDesc: '', no: 1, l: 0, b: 0, h: 0, qty: 0, unit: 'cum' });
+            } else {
+                item.subItems.push({ subDesc: '', no: 1, l: 0, b: 0, h: 0, qty: 0, unit: 'rmt' });
+            }
+            renderMeasurementInputsForm(); 
+        }
+        function removeSubItem(iIdx, sIdx) { 
+            var item = measurementData[iIdx];
+            var isDeductionItem = (item.masterId === 'm_item_20' || item.isCartage19Parent || item.masterId === 'm_item_23' || item.isEarthWorkParent);
+            if (isDeductionItem && sIdx === item.subItems.length - 1) {
+                return; 
+            }
+            item.subItems.splice(sIdx, 1); 
+            renderMeasurementInputsForm(); 
+        }
+        function updateItemField(iIdx, key, val) { measurementData[iIdx][key] = (key==='labourRate')?(parseFloat(val)||0):val; updateAllCalculations(); }
+        function updateItemCons(iIdx, key, val) { measurementData[iIdx].cons[key] = parseFloat(val) || 0; updateAllCalculations(); }
+
+        function computeSubRowData(s) {
+            var no = (s.no !== undefined && s.no !== '' && !isNaN(s.no) ? parseFloat(s.no) : 0);
+            var l = (s.l !== undefined && s.l !== '' && !isNaN(s.l) ? parseFloat(s.l) : 0);
+            var b = (s.b !== undefined && s.b !== '' && !isNaN(s.b) ? parseFloat(s.b) : 0);
+            var h = (s.h !== undefined && s.h !== '' && !isNaN(s.h) ? parseFloat(s.h) : 0);
+
+            var qty = 0;
+            var unit = '-';
+
+            if (no === 0) {
+                qty = 0;
+                unit = '-';
+            } else if (no > 0 && l > 0 && b === 0 && h === 0) {
+                qty = no * l;
+                unit = 'rmt';
+            } else if (no > 0 && l > 0 && b > 0 && h === 0) {
+                qty = no * l * b;
+                unit = 'sqmt';
+            } else if (no > 0 && l > 0 && b > 0 && h > 0) {
+                qty = no * l * b * h;
+                unit = 'cum';
+            } else {
+                if (s.qty !== undefined && s.qty !== '' && !isNaN(s.qty) && s.qty !== 0 && no === 1 && l === 0 && b === 0 && h === 0) {
+                    qty = parseFloat(s.qty);
+                    unit = s.unit || 'nos';
+                } else if (no !== 0 && l === 0 && b === 0 && h === 0) {
+                    qty = s.qty !== undefined && !isNaN(s.qty) ? parseFloat(s.qty) : 0;
+                    unit = s.unit || 'nos';
+                } else {
+                    qty = no * l * (b > 0 ? b : 1) * (h > 0 ? h : 1);
+                    unit = (h > 0 ? 'cum' : (b > 0 ? 'sqmt' : 'rmt'));
+                }
+            }
+
+            return { qty: qty, unit: unit };
+        }
+
+        function updateSubItem(iIdx, sIdx, key, val) {
+            var item = measurementData[iIdx];
+            var parsedVal = (key === 'subDesc' || key === 'unit' ? val : (val === '' ? '' : parseFloat(val)));
+
+            item.subItems[sIdx][key] = parsedVal;
+
+            var isDeductionItem = (item.masterId === 'm_item_20' || item.isCartage19Parent || item.masterId === 'm_item_23' || item.isEarthWorkParent);
+
+            if (isDeductionItem && item.subItems.length >= 2) {
+                if (sIdx < item.subItems.length - 1) {
+                    var sumPositive = 0;
+                    for (var k = 0; k < item.subItems.length - 1; k++) {
+                        var c = computeSubRowData(item.subItems[k]);
+                        sumPositive += c.qty;
+                    }
+                    var ded = sumPositive * 0.125;
+                    item.subItems[item.subItems.length - 1].l = -ded;
+                    item.subItems[item.subItems.length - 1].qty = -ded;
+                }
+            }
+
+            var computed = computeSubRowData(item.subItems[sIdx]);
+            if (key !== 'qty') {
+                item.subItems[sIdx].qty = computed.qty;
+            }
+            if (key !== 'unit') {
+                item.subItems[sIdx].unit = computed.unit;
+            }
+
+            updateAllCalculations();
+        }
+
+        function getItemQty(item) {
+            var tot = 0;
+            item.subItems.forEach(function(s) {
+                var computed = computeSubRowData(s);
+                tot += computed.qty;
+            });
+            return tot;
+        }
+
+        function escapeHtml(text) { return (text || '').replace(/"/g, '&quot;'); }
+
+        function updateAllCalculations() {
+            var workName = document.getElementById('in_Work_Name').value;
+            var gramPanchayat = document.getElementById('in_Gram_Panchayat').value;
+            var vikasKhand = document.getElementById('in_Vikas_Khand').value;
+            var district = document.getElementById('in_District').value;
+            var agency = document.getElementById('in_Agency').value;
+            var scheme = document.getElementById('in_Scheme').value;
+            var fy = document.getElementById('in_FY').value;
+            var engName = document.getElementById('in_Eng_Name').value;
+
+            updateTextClass('out_Work_Name', workName); updateTextClass('out_Gram_Panchayat', gramPanchayat); updateTextClass('out_Vikas_Khand', vikasKhand); updateTextClass('out_District', district); updateTextClass('out_Agency', agency); updateTextClass('out_Scheme', scheme); updateTextClass('out_FY', fy);
+
+            var estNo = document.getElementById('in_Est_No') ? document.getElementById('in_Est_No').value : '002';
+            var estDate = document.getElementById('in_Est_Date') ? document.getElementById('in_Est_Date').value : '27/07/2026';
+            var pradhanName = document.getElementById('in_Pradhan_Name') ? document.getElementById('in_Pradhan_Name').value : 'श्रीमती अंजुम खातून';
+            var secName = document.getElementById('in_Secretary_Name') ? document.getElementById('in_Secretary_Name').value : 'श्री अवधेश कुमार अग्रहरी';
+            var adoName = document.getElementById('in_ADO_Name') ? document.getElementById('in_ADO_Name').value : 'श्री चंद्रशेखर सिंह';
+            var dproName = document.getElementById('in_DPRO_Name') ? document.getElementById('in_DPRO_Name').value : 'श्री अरुण कुमार यादव';
+
+            updateTextClass('out_Est_No', estNo); updateTextClass('out_Est_Date', estDate); updateTextClass('out_Pradhan_Name', pradhanName); updateTextClass('out_Secretary_Name', secName); updateTextClass('out_ADO_Name', adoName); updateTextClass('out_DPRO_Name', dproName); updateTextClass('out_Eng_Name', engName);
+
+            var signboardCost = parseFloat(document.getElementById('in_Signboard_Cost') ? document.getElementById('in_Signboard_Cost').value : 500) || 0;
+            document.getElementById('sum_signboard').innerText = signboardCost.toFixed(2);
+
+            var m_tbody = document.getElementById('measurement_report_tbody'); var m_html = '';
+            var item6TotalCumQty = 0;
+            var item9AreaSqm = 0;
+            var np3PipesList = [];
+            var customMarketRateItems = [];
+            var paintMaterialItems = [];
+            var whiteCementOverallItems = [];
+            var flushDoorItems = [];
+            var handpumpMaterialItems = [];
+            var cartageMaterialItems = [];
+
+            measurementData.forEach(function(item, idx) {
+                var totalQty = getItemQty(item);
+
+                if (item.masterId === 'm_item_7' || (item.desc && item.desc.includes('R.C.C. work'))) {
+                    item6TotalCumQty += totalQty;
+                }
+
+                if (item.masterId === 'm_item_10') {
+                    item.subItems.forEach(function(s) {
+                        var comp = computeSubRowData(s);
+                        item9AreaSqm += comp.qty;
+                    });
+                }
+
+                if (item.masterId === 'm_item_11' || item.isHumeNP3Parent) {
+                    np3PipesList.push({
+                        desc: item.desc,
+                        shortName: item.shortName,
+                        totalRm: totalQty,
+                        rate: item.pipeRate || 530,
+                        diaMm: item.pipeDiaMm || 150,
+                        diaInch: item.pipeDiaInch || '6"',
+                        layingRate: item.layingRatePerPipe || 297.00
+                    });
+                }
+
+                if (item.masterId === 'm_item_14' || item.isMarketRateItem) {
+                    customMarketRateItems.push({
+                        name: item.desc,
+                        qty: totalQty,
+                        unit: item.unit,
+                        rate: item.marketRateValue || 0,
+                        gstP: item.itemGstPct || 0
+                    });
+                }
+
+                if (item.isHandpumpSubItem && item.subItemType === 'material') {
+                    handpumpMaterialItems.push({
+                        name: item.desc,
+                        qty: totalQty,
+                        unit: item.unit,
+                        rate: item.marketRateValue || 0,
+                        gstP: 18
+                    });
+                }
+
+                if ((item.masterId === 'm_item_20' || item.isCartage19Parent) && item.cartageMaterialRate && item.cartageMaterialRate > 0) {
+                    cartageMaterialItems.push({
+                        name: item.desc,
+                        qty: totalQty,
+                        unit: item.unit,
+                        rate: item.cartageMaterialRate,
+                        gstP: 0 
+                    });
+                }
+
+                if (item.masterId === 'm_item_16' || item.isPaintParent) {
+                    if (item.paintMaterialRate && item.paintMaterialRate > 0) {
+                        paintMaterialItems.push({
+                            name: "Supply of Waterproof Cement Paint (2 Coats)",
+                            qty: totalQty,
+                            unit: "Sqm",
+                            rate: item.paintMaterialRate,
+                            gstP: 18
+                        });
+                    }
+                }
+
+                if ((item.masterId === 'm_item_17' || item.isWhiteCementPuttyParent) && item.overallMaterialRate && item.overallMaterialRate > 0) {
+                    whiteCementOverallItems.push({
+                        name: "Applying one coat of white cement & putty complete (Overall Rate)",
+                        qty: totalQty,
+                        unit: "Sqm",
+                        rate: item.overallMaterialRate,
+                        gstP: 18
+                    });
+                }
+
+                if (item.masterId === 'm_item_18' || (item.unit && item.unit.toUpperCase() === 'SQM' && item.materialOnlyRate)) {
+                    flushDoorItems.push({
+                        name: item.desc,
+                        qty: totalQty,
+                        unit: item.unit,
+                        rate: item.materialOnlyRate || 1425.00,
+                        gstP: item.gstP || 18
+                    });
+                }
+
+                m_html += '<tr><td class="text-center bold">' + (idx + 1) + '</td><td class="bold" colspan="7">' + item.desc + '</td></tr>';
+                item.subItems.forEach(function(s) {
+                    var comp = computeSubRowData(s);
+                    var no = (s.no !== undefined && s.no !== '' ? s.no : '0');
+                    var l = (s.l !== undefined && s.l !== '' ? s.l : '0');
+                    var b = (s.b !== undefined && s.b !== '' && s.b > 0 ? s.b : '-');
+                    var h = (s.h !== undefined && s.h !== '' && s.h > 0 ? s.h : '-');
+
+                    m_html += '<tr><td></td><td style="padding-left:12px;">' + s.subDesc + '</td><td class="text-center">' + no + '</td><td class="text-center">' + l + '</td><td class="text-center">' + b + '</td><td class="text-center">' + h + '</td><td class="text-center">' + comp.qty.toFixed(3) + '</td><td class="text-center">' + (s.unit || comp.unit) + '</td></tr>';
+                });
+                m_html += '<tr style="background:#f8fafc;"><td colspan="6" class="bold text-right">Total</td><td class="bold text-center">' + totalQty.toFixed(3) + '</td><td class="bold text-center">' + item.unit + '</td></tr>';
+            });
+            m_tbody.innerHTML = m_html;
+
+            var c_tbody = document.getElementById('consumption_report_tbody'); var c_html = '';
+            var tot_cem = 0, tot_fs = 0, tot_ls = 0, tot_cs = 0, tot_bb = 0, tot_brk = 0, tot_sg = 0, tot_st = 0, tot_cc = 0, tot_wc = 0, tot_pt = 0;
+
+            measurementData.forEach(function(item, idx) {
+                var qty = getItemQty(item);
+                var cem = qty * (item.cons.cemCons || 0); 
+                var fs = qty * (item.cons.fsCons || 0); 
+                var ls = qty * (item.cons.lsCons || 0); 
+                var cs = qty * (item.cons.csCons || 0); 
+                var bb = qty * (item.cons.bbCons || 0); 
+                var brk = qty * (item.cons.brkCons || 0); 
+                var sg = qty * (item.cons.sgCons || 0); 
+                var st = qty * (item.cons.stCons || 0); 
+                var cc = qty * (item.cons.ccCons || 0);
+                var wc = qty * (item.cons.wcCons || 0);
+                var pt = qty * (item.cons.ptCons || 0);
+
+                if (item.masterId === 'm_item_19' || (item.desc && item.desc.includes('Mild steel or iron in plain work'))) {
+                    st = (item6TotalCumQty * 9.8) / 100;
+                }
+
+                tot_cem += cem; tot_fs += fs; tot_ls += ls; tot_cs += cs; tot_bb += bb; tot_brk += brk; tot_sg += sg; tot_st += st; tot_cc += cc; tot_wc += wc; tot_pt += pt;
+
+                c_html += '<tr><td class="text-center">' + (idx + 1) + '</td><td>' + (item.shortName || item.desc) + '</td><td class="text-center">' + qty.toFixed(3) + '</td>';
+                c_html += '<td class="text-center">' + (item.cons.cemCons ? item.cons.cemCons : '-') + '</td><td class="text-center">' + (cem ? cem.toFixed(2) : '0.00') + '</td>';
+                c_html += '<td class="text-center">' + (item.cons.fsCons ? item.cons.fsCons : '-') + '</td><td class="text-center">' + (fs ? fs.toFixed(2) : '0.00') + '</td>';
+                c_html += '<td class="text-center">' + (item.cons.lsCons ? item.cons.lsCons : '-') + '</td><td class="text-center">' + (ls ? ls.toFixed(2) : '0.00') + '</td>';
+                c_html += '<td class="text-center">' + (item.cons.csCons ? item.cons.csCons : '-') + '</td><td class="text-center">' + (cs ? cs.toFixed(2) : '0.00') + '</td>';
+                c_html += '<td class="text-center">' + (item.cons.bbCons ? item.cons.bbCons : '-') + '</td><td class="text-center">' + (bb ? bb.toFixed(2) : '0.00') + '</td>';
+                c_html += '<td class="text-center">' + (item.cons.brkCons ? item.cons.brkCons : '-') + '</td><td class="text-center">' + (brk ? brk.toFixed(2) : '0.00') + '</td>';
+                c_html += '<td class="text-center">' + (item.cons.sgCons ? item.cons.sgCons : '-') + '</td><td class="text-center">' + (sg ? sg.toFixed(2) : '0.00') + '</td>';
+                c_html += '<td class="text-center">' + ((item.masterId === 'm_item_19' || (item.desc && item.desc.includes('Mild steel'))) ? '9.8 Kg/Cum' : (item.cons.stCons ? item.cons.stCons : '-')) + '</td><td class="text-center">' + (st ? st.toFixed(2) : '0.00') + '</td>';
+                c_html += '<td class="text-center">' + (item.cons.ccCons ? item.cons.ccCons : '-') + '</td><td class="text-center">' + (cc ? cc.toFixed(2) : '0.00') + '</td>';
+                c_html += '<td class="text-center">' + (item.cons.wcCons ? item.cons.wcCons : '-') + '</td><td class="text-center">' + (wc ? wc.toFixed(2) : '0.00') + '</td>';
+                c_html += '<td class="text-center">' + (item.cons.ptCons ? item.cons.ptCons : '-') + '</td><td class="text-center">' + (pt ? pt.toFixed(2) : '0.00') + '</td></tr>';
+            });
+
+            c_html += '<tr style="background:#f8fafc;" class="bold"><td colspan="3" class="text-center">Total</td><td></td><td class="text-center">' + tot_cem.toFixed(2) + '</td><td></td><td class="text-center">' + tot_fs.toFixed(2) + '</td><td></td><td class="text-center">' + tot_ls.toFixed(2) + '</td><td></td><td class="text-center">' + tot_cs.toFixed(2) + '</td><td></td><td class="text-center">' + tot_bb.toFixed(2) + '</td><td></td><td class="text-center">' + tot_brk.toFixed(2) + '</td><td></td><td class="text-center">' + tot_sg.toFixed(2) + '</td><td></td><td class="text-center">' + tot_st.toFixed(2) + '</td><td></td><td class="text-center">' + tot_cc.toFixed(2) + '</td><td></td><td class="text-center">' + tot_wc.toFixed(2) + '</td><td></td><td class="text-center">' + tot_pt.toFixed(2) + '</td></tr>';
+
+            var say_cem = Math.round(tot_cem);
+            var say_fs = round05(tot_fs);
+            var say_ls = round05(tot_ls);
+            var say_cs = round05(tot_cs);
+            var say_bb = round05(tot_bb);
+            var say_brk = Math.round(tot_brk);
+            var say_sg = round05(tot_sg);
+            var say_st = round05(tot_st);
+            var say_cc = Math.round(tot_cc);
+            var say_wc = round05(tot_wc);
+            var say_pt = round05(tot_pt);
+
+            c_html += '<tr style="background:#f1f5f9; font-size:8.5pt;" class="bold"><td colspan="3" class="text-center">Say (Rounded)</td><td></td><td class="text-center">' + say_cem + '</td><td></td><td class="text-center">' + say_fs + '</td><td></td><td class="text-center">' + say_ls + '</td><td></td><td class="text-center">' + say_cs + '</td><td></td><td class="text-center">' + say_bb + '</td><td></td><td class="text-center">' + say_brk + '</td><td></td><td class="text-center">' + say_sg + '</td><td></td><td class="text-center">' + say_st + '</td><td></td><td class="text-center">' + say_cc + '</td><td></td><td class="text-center">' + say_wc + '</td><td></td><td class="text-center">' + say_pt + '</td></tr>';
+            c_tbody.innerHTML = c_html;
+
+            var matList = [
+                { name: 'Cement bag', qty: say_cem, unit: 'Bag', rate: 320, gstP: 18 },
+                { name: 'Fine sand', qty: parseFloat(say_fs)||0, unit: 'Cum', rate: 1586, gstP: 5 },
+                { name: 'L/ Sand', qty: parseFloat(say_ls)||0, unit: 'Cum', rate: 670, gstP: 5 },
+                { name: 'Coarse Sand (C/Sand)', qty: parseFloat(say_cs)||0, unit: 'Cum', rate: 3452, gstP: 5 },
+                { name: '40mm gauge B/ballast', qty: parseFloat(say_bb)||0, unit: 'Cum', rate: 1410, gstP: 5 },
+                { name: '1st class brick (Rate: ₹6150/1000)', qty: say_brk, unit: 'Nos', rate: 6.15, gstP: 5 },
+                { name: 'Stone Grit (S/Grit)', qty: parseFloat(say_sg)||0, unit: 'Cum', rate: 4510, gstP: 5 },
+                { name: 'Mild Steel / TMT Tor Steel', qty: parseFloat(say_st)||0, unit: 'Qtl', rate: 4990, gstP: 18 },
+                { name: 'Interlocking CC block 80mm', qty: say_cc, unit: 'Nos', rate: activeInterlockingRate, gstP: 18 }
+            ];
+
+            if (parseFloat(say_wc) > 0) {
+                matList.push({ name: 'White Cement', qty: parseFloat(say_wc), unit: 'Kg', rate: 14.40, gstP: 18 });
+            }
+            if (parseFloat(say_pt) > 0) {
+                matList.push({ name: 'Wall Care Putty', qty: parseFloat(say_pt), unit: 'Kg', rate: 30.00, gstP: 18 });
+            }
+
+            whiteCementOverallItems.forEach(function(wcItem) {
+                if (wcItem.qty > 0) {
+                    matList.push({
+                        name: wcItem.name,
+                        qty: parseFloat(wcItem.qty.toFixed(2)),
+                        unit: wcItem.unit,
+                        rate: wcItem.rate,
+                        gstP: 18
+                    });
+                }
+            });
+
+            flushDoorItems.forEach(function(fdItem) {
+                if (fdItem.qty > 0) {
+                    matList.push({
+                        name: fdItem.name,
+                        qty: parseFloat(fdItem.qty.toFixed(2)),
+                        unit: fdItem.unit,
+                        rate: fdItem.rate,
+                        gstP: fdItem.gstP || 18
+                    });
+                }
+            });
+
+            if (item9AreaSqm > 0) {
+                matList.push({ name: 'Micro Polythene sheet', qty: parseFloat(item9AreaSqm.toFixed(2)), unit: 'Sqm', rate: 25.00, gstP: 18 });
+            }
+
+            np3PipesList.forEach(function(pipe) {
+                if (pipe.totalRm > 0) {
+                    matList.push({
+                        name: "Providing and supplying R.C.C. Hume Pipe, NP-3 Class " + pipe.diaMm + " mm (" + pipe.diaInch + ") Dia conforming to IS: 458",
+                        qty: parseFloat(pipe.totalRm.toFixed(2)),
+                        unit: 'RM',
+                        rate: pipe.rate,
+                        gstP: 18
+                    });
+
+                    var cartageRate = pipe.rate * 0.15;
+                    matList.push({
+                        name: "Cartage of R.C.C. Hume Pipe " + pipe.diaMm + " mm (" + pipe.diaInch + ") Dia @ 15% of base pipe cost",
+                        qty: parseFloat(pipe.totalRm.toFixed(2)),
+                        unit: 'RM',
+                        rate: parseFloat(cartageRate.toFixed(2)),
+                        gstP: 18
+                    });
+                }
+            });
+
+            customMarketRateItems.forEach(function(mItem) {
+                if (mItem.qty > 0) {
+                    matList.push({
+                        name: mItem.name,
+                        qty: parseFloat(mItem.qty.toFixed(2)),
+                        unit: mItem.unit,
+                        rate: mItem.rate,
+                        gstP: mItem.gstP || 0
+                    });
+                }
+            });
+
+            handpumpMaterialItems.forEach(function(hpMat) {
+                if (hpMat.qty > 0) {
+                    matList.push({
+                        name: hpMat.name,
+                        qty: parseFloat(hpMat.qty.toFixed(2)),
+                        unit: hpMat.unit,
+                        rate: hpMat.rate,
+                        gstP: 18
+                    });
+                }
+            });
+
+            cartageMaterialItems.forEach(function(cartMat) {
+                if (cartMat.qty > 0) {
+                    matList.push({
+                        name: cartMat.name,
+                        qty: parseFloat(cartMat.qty.toFixed(2)),
+                        unit: cartMat.unit,
+                        rate: cartMat.rate,
+                        gstP: 0 
+                    });
+                }
+            });
+
+            paintMaterialItems.forEach(function(pItem) {
+                if (pItem.qty > 0) {
+                    matList.push({
+                        name: pItem.name,
+                        qty: parseFloat(pItem.qty.toFixed(2)),
+                        unit: pItem.unit,
+                        rate: pItem.rate,
+                        gstP: 18
+                    });
+                }
+            });
+
+            var boq_m_tbody = document.getElementById('boq_materials_tbody'); var boq_m_html = ''; var boq_m_amt_tot = 0, boq_m_gst_tot = 0, boq_m_grand_tot = 0;
+            matList.forEach(function(m, idx) {
+                var amt = m.qty * m.rate; 
+                var gstPVal = m.gstP || 0;
+                var gstAmt = amt * (gstPVal / 100); 
+                var gAmt = amt + gstAmt;
+                boq_m_amt_tot += amt; boq_m_gst_tot += gstAmt; boq_m_grand_tot += gAmt;
+                boq_m_html += '<tr><td class="text-center">' + (idx + 1) + '</td><td>' + m.name + '</td><td class="text-center">' + m.qty + '</td><td class="text-center">' + m.unit + '</td><td class="text-center">' + m.rate.toFixed(2) + '</td><td class="text-center">' + amt.toFixed(2) + '</td><td class="text-center">' + (gstPVal > 0 ? gstPVal + '%' : '-') + '</td><td class="text-center">' + (gstPVal > 0 ? gstAmt.toFixed(2) : '0.00') + '</td><td class="text-center bold">' + gAmt.toFixed(2) + '</td></tr>';
+            });
+            boq_m_html += '<tr style="background:#f1f5f9;" class="bold"><td colspan="5" class="text-center">Total Rs.</td><td class="text-center">' + boq_m_amt_tot.toFixed(2) + '</td><td></td><td class="text-center">' + boq_m_gst_tot.toFixed(2) + '</td><td class="text-center" style="color:#1f4e79;">' + boq_m_grand_tot.toFixed(2) + '</td></tr>';
+            boq_m_tbody.innerHTML = boq_m_html;
+
+            var boq_l_tbody = document.getElementById('boq_labour_tbody'); var boq_l_html = ''; var boq_l_grand_tot = 0; var lSrNo = 1;
+            measurementData.forEach(function(item) {
+                if (item.masterId !== 'm_item_14' && !item.isMarketRateItem && !item.isHandpumpSubItem && (!item.overallMaterialRate || item.overallMaterialRate <= 0) && item.masterId !== 'm_item_18' && (!item.paintMaterialRate || item.paintMaterialRate !== 54.00) && item.masterId !== 'm_item_20') {
+                    var qty = getItemQty(item); 
+                    var rate = item.labourRate || 0; 
+                    if (qty > 0 && rate > 0) {
+                        var gAmt = qty * rate; 
+                        boq_l_grand_tot += gAmt;
+                        boq_l_html += '<tr><td class="text-center">' + (lSrNo++) + '</td><td>' + item.desc + '</td><td class="text-center">' + qty.toFixed(3) + '</td><td class="text-center">' + item.unit + '</td><td class="text-center">' + rate.toFixed(2) + '</td><td class="text-center bold">' + gAmt.toFixed(2) + '</td></tr>';
+                    }
+                }
+                if (item.isHandpumpSubItem && item.subItemType === 'labour') {
+                    var qty = getItemQty(item);
+                    var rate = item.labourRate || 0;
+                    if (qty > 0 && rate > 0) {
+                        var gAmt = qty * rate;
+                        boq_l_grand_tot += gAmt;
+                        boq_l_html += '<tr><td class="text-center">' + (lSrNo++) + '</td><td>' + item.desc + '</td><td class="text-center">' + qty.toFixed(3) + '</td><td class="text-center">' + item.unit + '</td><td class="text-center">' + rate.toFixed(2) + '</td><td class="text-center bold">' + gAmt.toFixed(2) + '</td></tr>';
+                    }
+                }
+            });
+
+            var num_st = parseFloat(say_st) || 0;
+            if (num_st > 0) {
+                var steelLabourRate = 909.00; var steelLabourAmt = num_st * steelLabourRate; boq_l_grand_tot += steelLabourAmt;
+                var steelDesc = "Mild steel or iron in plain work such as in reinforced concrete or reinforced brick work wrought to required shape as necessary including binding for proper completion of the work and including supply of steel its wastage (Cutting, bending, binding & fixing labour)";
+                boq_l_html += '<tr><td class="text-center">' + (lSrNo++) + '</td><td>' + steelDesc + '</td><td class="text-center">' + num_st.toFixed(2) + '</td><td class="text-center">Qtl</td><td class="text-center">' + steelLabourRate.toFixed(2) + '</td><td class="text-center bold">' + steelLabourAmt.toFixed(2) + '</td></tr>';
+            }
+
+            if (item9AreaSqm > 0) {
+                var polyLabourRate = 5.00;
+                var polyLabourAmt = item9AreaSqm * polyLabourRate;
+                boq_l_grand_tot += polyLabourAmt;
+                var polyDesc = "Supplying and laying of micro polythene sheet underneath concrete/soling work for proper completion of the work.";
+                boq_l_html += '<tr><td class="text-center">' + (lSrNo++) + '</td><td>' + polyDesc + '</td><td class="text-center">' + item9AreaSqm.toFixed(2) + '</td><td class="text-center">Sqm</td><td class="text-center">' + polyLabourRate.toFixed(2) + '</td><td class="text-center bold">' + polyLabourAmt.toFixed(2) + '</td></tr>';
+            }
+
+            np3PipesList.forEach(function(pipe) {
+                if (pipe.totalRm > 0) {
+                    var numberOfPipes = pipe.totalRm / 2.50;
+                    var pipeLabourAmt = numberOfPipes * pipe.layingRate;
+                    boq_l_grand_tot += pipeLabourAmt;
+                    var layingDesc = "Laying and jointing of R.C.C. Spun/Hume Pipe (NP-3 Class) " + pipe.diaMm + " mm (" + pipe.diaInch + ") Dia, 2.50 metre long, with R.C.C. collars in the construction of culverts, including lowering the pipes into position, aligning, jointing with cement mortar, curing, labour, T&P, complete in all respects.";
+                    boq_l_html += '<tr><td class="text-center">' + (lSrNo++) + '</td><td>' + layingDesc + '</td><td class="text-center">' + numberOfPipes.toFixed(2) + '</td><td class="text-center">Each Pipe</td><td class="text-center">' + pipe.layingRate.toFixed(2) + '</td><td class="text-center bold">' + pipeLabourAmt.toFixed(2) + '</td></tr>';
+                }
+            });
+
+            boq_l_html += '<tr style="background:#f1f5f9;" class="bold"><td colspan="5" class="text-center">Total Rs.</td><td class="text-center" style="color:#1f4e79;">' + boq_l_grand_tot.toFixed(2) + '</td></tr>';
+            boq_l_tbody.innerHTML = boq_l_html;
+
+            document.getElementById('sum_mat').innerText = boq_m_grand_tot.toFixed(2);
+            document.getElementById('sum_lab').innerText = boq_l_grand_tot.toFixed(2);
+            var sum_tot = boq_m_grand_tot + boq_l_grand_tot + signboardCost;
+            var sum_ce_est = sum_tot * 0.01; var sum_ce_mb = sum_tot * 0.01; var sum_grand = sum_tot + sum_ce_est + sum_ce_mb; 
+            var sum_say = customRound100(sum_grand);
+            document.getElementById('sum_tot').innerText = sum_tot.toFixed(2); document.getElementById('sum_ce_est').innerText = sum_ce_est.toFixed(2); document.getElementById('sum_ce_mb').innerText = sum_ce_mb.toFixed(2); document.getElementById('sum_grand').innerText = sum_grand.toFixed(2); document.getElementById('sum_say').innerText = sum_say.toLocaleString('en-IN') + '.00';
+        }
+
+        function updateTextClass(className, val) {
+            var targets = document.getElementsByClassName(className);
+            for (var i = 0; i < targets.length; i++) { targets[i].innerText = val; }
+        }
+
+        function showMasterOrForm(target) {
+            if (target === 'master') { document.getElementById('page-master').style.display = 'block'; document.getElementById('page-form').style.display = 'none'; }
+            else { document.getElementById('page-master').style.display = 'none'; document.getElementById('page-form').style.display = 'block'; }
+        }
+
+        function showSheet(sheetId) {
+            var cards = document.getElementsByClassName('sheet-card');
+            document.getElementById('page-master').style.display = 'none'; document.getElementById('page-form').style.display = 'block';
+            if (sheetId === 'all') { for (var j = 0; j < cards.length; j++) cards[j].style.display = 'block'; }
+            else { for (var k = 0; k < cards.length; k++) cards[k].style.display = 'none'; document.getElementById('sheet-' + sheetId).style.display = 'block'; }
+        }
+
+        function printA4PDF() { showSheet('all'); window.print(); }
+
+        function exportToExcel() {
+            showSheet('all');
+            var sheets = [
+                { id: 'sheet-front', name: 'front' },
+                { id: 'sheet-Rate', name: 'Rate' },
+                { id: 'sheet-certified', name: 'certified' },
+                { id: 'sheet-Measurement', name: 'Measurement' },
+                { id: 'sheet-CONSUMTION', name: 'CONSUMTION' },
+                { id: 'sheet-BOQ', name: 'BOQ' },
+                { id: 'sheet-Summary', name: 'Summary' }
+            ];
+
+            var excelXML = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="UTF-8"><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets>';
+            
+            sheets.forEach(function(s) {
+                excelXML += '<x:ExcelWorksheet><x:Name>' + s.name + '</x:Name><x:WorksheetSource HRef="#' + s.id + '_src"/></x:ExcelWorksheet>';
+            });
+            excelXML += '</x:ExcelWorksheet></x:ExcelWorkbook></xml><![endif]--></head><body>';
+
+            sheets.forEach(function(s) {
+                var elem = document.getElementById(s.id);
+                var content = elem ? elem.innerHTML : '';
+                excelXML += '<div id="' + s.id + '_src"><table>' + content + '</table></div>';
+            });
+
+            excelXML += '</body></html>';
+
+            var blob = new Blob([excelXML], { type: 'application/vnd.ms-excel;charset=utf-8' });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            var workName = document.getElementById('in_Work_Name') ? document.getElementById('in_Work_Name').value : 'Estimate';
+            a.download = (workName ? workName.substring(0, 20) : 'Estimate') + '_Report.xls';
+            a.href = url;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        window.onload = function() { renderMasterPage(); populateQuickMasterSelect(); renderMeasurementInputsForm(); };
+    </script>
+</body>
+</html>
